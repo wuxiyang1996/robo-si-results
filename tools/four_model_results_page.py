@@ -2,6 +2,15 @@
 import csv
 import io
 import json
+import math
+
+BRANDS = {
+    'Astra': ('OpenAI', 'openai', '#169b7b'),
+    'Gemini 4 Argon': ('Google', 'gemini-color', '#4285f4'),
+    'Opus 5.5': ('Anthropic', 'claude-color', '#bd5f16'),
+    'Kimi K3': ('Moonshot AI', 'kimi-color', '#685bd7'),
+    'DeepSeek V4 Pro': ('DeepSeek', 'deepseek-color', '#4d6bfe'),
+}
 
 
 def render_model_totals(site, table, data):
@@ -25,15 +34,22 @@ def render_model_totals(site, table, data):
     writer=csv.DictWriter(output,fieldnames=['model','completed_tasks','mean_reward'],extrasaction='ignore');writer.writeheader();writer.writerows(models)
     site.write('data/model-summary.csv','\ufeff'+output.getvalue())
     rows=[]
+    bar_max=max(.1,math.ceil(max((m['mean_reward'] or 0) for m in models)*10)/10)
     for rank,m in enumerate(models,1):
         reward='—' if m['mean_reward'] is None else f"{m['mean_reward']:.4f}"
+        vendor,logo,color=BRANDS[m['model']]
+        logo_url=site.asset('assets/logo-'+logo+'.svg')
+        name=f'<span class="lb-model-brand"><img src="{logo_url}" width="28" height="28" alt="" decoding="async"><span><span class="lb-model-name">{e(m["model"])}</span><span class="lb-model-vendor">{e(vendor)}</span></span></span>'
+        width=100*(m['mean_reward'] or 0)/bar_max
+        bar=f'<span class="lb-reward-track" aria-hidden="true"><span class="lb-reward-fill" data-bar-max="{bar_max:g}" style="width:{width:.6f}%;background:{color}"></span></span>'
         rows.append(f'<tr data-model-row data-model="{e(m["model"])}" data-reward="{m["mean_reward"] if m["mean_reward"] is not None else -1}" data-solved="{m["completed_tasks"]}">'
-                    +f'<td data-rank>{rank}</td><th scope="row">{e(m["model"])}</th><td>{m["completed_tasks"]}</td><td><strong>{reward}</strong></td></tr>')
+                    +f'<td data-rank>{rank}</td><th scope="row">{name}</th><td><span class="lb-mobile-label">'+tr('完成','Solved')+f'</span>{m["completed_tasks"]}</td><td><span class="lb-reward-cell">{bar}<strong>{reward}</strong></span></td></tr>')
     html='<div class="section-head"><div><p class="eyebrow">PER-MODEL TOTALS</p>'
     html+=tr('模型排行榜','Model leaderboard','h2')+'</div></div>'
+    html+='<div class="lb-ranking-toolbar"><p class="lb-bar-caption">'+tr(f'分数条刻度 0–{bar_max:.2f}',f'Bar scale 0–{bar_max:.2f}')+'</p>'
     html+='<div class="lb-ranking-controls" role="group" aria-label="Rank by">'+tr('排序','Rank by')
     html+='<button type="button" data-rank-by="reward" aria-pressed="true">'+tr('阶段均分','Mean reward')+'</button>'
-    html+='<button type="button" data-rank-by="solved" aria-pressed="false">'+tr('完成数','Solved')+'</button></div>'
+    html+='<button type="button" data-rank-by="solved" aria-pressed="false">'+tr('完成数','Solved')+'</button></div></div>'
     html+='<div id="model-ranking">'+table([('排名','Rank'),('模型','Model'),('完成数','Solved'),('阶段均分（0–1）','Mean reward (0–1)')],rows,'Model leaderboard')+'</div>'
     html+=tr('完成数为原生 verifier 确认的成功任务数。阶段均分采用各模型已有阶段成绩，统一为 0–1；缺失或无效成绩不计入均分。',
              'Solved counts native-verifier successes. Mean reward averages each model’s available stage scores on a 0–1 scale; missing or invalid scores are excluded.','p','class="lb-score-note"')

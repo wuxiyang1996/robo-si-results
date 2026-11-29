@@ -79,4 +79,4 @@ def render_leaderboard(site):
     assets=f'<link rel="stylesheet" href="{site.asset("assets/leaderboard.css")}"><script defer src="{site.asset("assets/leaderboard.js")}"></script>'
     detail='<details class="lb-evidence" id="task-results"><summary>'+tr('Astra 明细与评分证据','Astra details & evaluation evidence')+'</summary>'+detail+'</details>'
     method='<details class="lb-evidence" id="methodology"><summary>'+tr('评分口径与原始数据','Scoring methodology & original data')+'</summary>'+method+'</details>'
-    site.page('leaderboard.html','Robo-SI 排行榜','Robo-SI leaderboard','各模型的任务完成数与阶段均分。',assets+hero+section(render_four_model_results(site,table),'id="four-model-results"')+section(detail)+section(method),active='leaderboard')
+    site.page('leaderboard.html','Robo-SI 排行榜','Robo-SI leaderboard','各模型的任务完成数与阶段均分。',assets+'<div class="lb-page">'+hero+section(render_four_model_results(site,table),'id="four-model-results"')+section(detail)+section(method)+'</div>',active='leaderboard')

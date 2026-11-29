@@ -3,6 +3,7 @@ import csv
 import json
 import math
 import re
+import hashlib
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
@@ -126,6 +127,16 @@ def main():
     assert all(term not in ranking for term in ['native_mean','Valid results','Native mean','有效成绩','已尝试','n ='])
     displayed=re.findall(r'data-model="([^"]+)" data-reward="([^"]+)" data-solved="([^"]+)"',ranking)
     assert [(name,float(reward),int(solved)) for name,reward,solved in displayed]==[(m['model'],m['mean_reward'],m['completed_tasks']) for m in totals]
+    bars=re.findall(r'data-bar-max="([^"]+)" style="width:([\d.]+)%;background:(#[0-9a-f]+)"',ranking)
+    assert len(bars)==5 and len({c for _,_,c in bars})==5
+    for model,(maximum,width,_) in zip(totals,bars):
+        assert float(maximum)>=model['mean_reward'] and float(maximum)>0
+        assert math.isclose(float(width),100*model['mean_reward']/float(maximum),abs_tol=1e-6)
+    assets=json.loads((ROOT/'site/content/leaderboard-brand-assets.json').read_text())['assets']
+    assert len(assets)==5
+    for item in assets:
+        assert item['file'] in ranking
+        assert hashlib.sha256((ROOT/'dist/assets'/item['file']).read_bytes()).hexdigest()==item['sha256']
     with (ROOT/'dist/data/model-summary.csv').open(encoding='utf-8-sig',newline='') as handle:
         reader=csv.DictReader(handle)
         assert reader.fieldnames==['model','completed_tasks','mean_reward']
