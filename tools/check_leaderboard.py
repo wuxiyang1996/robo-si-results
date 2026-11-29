@@ -2,6 +2,7 @@
 import csv
 import json
 import math
+import re
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
@@ -117,6 +118,19 @@ def main():
         assert m['native_scored_cases']==len(native) and m['stage_scored_cases']==len(stage)
         assert math.isclose(m['native_mean'],sum(native)/len(native),abs_tol=1e-12)
         assert math.isclose(m['stage_mean_100'],scale*sum(stage)/len(stage),abs_tol=1e-12)
+        assert math.isclose(m['mean_reward'],m['stage_mean_100']/100,abs_tol=1e-12)
+    assert totals==sorted(totals,key=lambda m:(-m['mean_reward'],-m['completed_tasks'],m['model']))
+    ranking=re.search(r'<div id="model-ranking">(.*?)</table>',html,re.S).group(1)
+    assert ranking.count('<th scope="col">')==4
+    assert ranking.count('data-model-row')==5
+    assert all(term not in ranking for term in ['native_mean','Valid results','Native mean','有效成绩','已尝试','n ='])
+    displayed=re.findall(r'data-model="([^"]+)" data-reward="([^"]+)" data-solved="([^"]+)"',ranking)
+    assert [(name,float(reward),int(solved)) for name,reward,solved in displayed]==[(m['model'],m['mean_reward'],m['completed_tasks']) for m in totals]
+    with (ROOT/'dist/data/model-summary.csv').open(encoding='utf-8-sig',newline='') as handle:
+        reader=csv.DictReader(handle)
+        assert reader.fieldnames==['model','completed_tasks','mean_reward']
+        summary_rows=list(reader)
+    assert [(r['model'],int(r['completed_tasks']),float(r['mean_reward'])) for r in summary_rows]==[(m['model'],m['completed_tasks'],m['mean_reward']) for m in totals]
     print(json.dumps({'passed': True, 'tasks': 246, 'valid_scores': valid, 'successes': successes,
                       'unscored_preserved_as_null': 246-valid, 'stage_scores':len(stages),'evidence_digests': len(evidence_files)}))
 

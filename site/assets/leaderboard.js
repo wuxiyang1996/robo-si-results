@@ -1,6 +1,21 @@
 /* All task rows are server rendered; filtering progressively enhances the table. */
 (() => {
   'use strict';
+  const modelRows = [...document.querySelectorAll('[data-model-row]')];
+  const rankingButtons = [...document.querySelectorAll('[data-rank-by]')];
+  rankingButtons.forEach(button => button.addEventListener('click', () => {
+    const key = button.dataset.rankBy;
+    const ordered = [...modelRows].sort((a, b) =>
+      Number(b.dataset[key]) - Number(a.dataset[key]) ||
+      Number(b.dataset.reward) - Number(a.dataset.reward) ||
+      Number(b.dataset.solved) - Number(a.dataset.solved) ||
+      a.dataset.model.localeCompare(b.dataset.model));
+    ordered.forEach((row, index) => {
+      row.querySelector('[data-rank]').textContent = index + 1;
+      row.parentElement.appendChild(row);
+    });
+    rankingButtons.forEach(control => control.setAttribute('aria-pressed', String(control === button)));
+  }));
   const rows = [...document.querySelectorAll('[data-lb-row]')];
   if (!rows.length) return;
   const search = document.getElementById('lb-search');
