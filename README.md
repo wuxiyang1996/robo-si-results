@@ -56,7 +56,7 @@ The published site contains current task descriptions, research questions and th
 
 See [maintenance instructions](docs/MAINTAINING.md) for content ownership, validation, provenance, and publication.
 
-## Result snapshot (2026-11-23)
+## Result snapshot (2026-11-29)
 
 The leaderboard reconciles all 246 unique Astra tasks across the local campaigns, repair evaluations and archived remote results. The original remote bundle alone covered 99 tasks and omitted the subsequent local runs. The full inventory preserves each selected result's campaign, reasoning effort, source hashes, native score and 0–100 stage score where available. Current counts are derived from `site/content/leaderboard.json`; they are not fixed in the page generator.
 
@@ -74,3 +74,13 @@ node --check site/assets/leaderboard.js
 ```
 
 The audit verifies independent native verdicts and frozen-policy manifests. The importer checks result and native-verdict SHA-256 hashes before publishing a sanitized field allowlist. Public downloads include stage-level evidence and portable source identifiers; raw logs and credentials are excluded. All raw evidence and original attempts remain in the workspace. `tools/import_leaderboard.py` and `tools/leaderboard_page.py` retain the original bundle-only import/render implementation for historical reproducibility; the current build uses the workspace renderer.
+
+The November 29 Hugging Face four-model release is shown separately: 221 attempted cases per model, ranked by retrospective stage reward on 159 shared cases with compatible rubrics. This live-action protocol differs from Astra's Codex policy-development and independent-evaluation protocol. Missing scores remain missing; the 25 cases outside the release are listed explicitly. The four-model stage reward scale is 0–1, while Astra's retained stage scores use 0–100. Rescaling alone does not make these protocols comparable.
+
+To import the downloaded release (NumPy is required only for checking the action arrays):
+
+```sh
+python tools/import_four_model_rewards.py ../../results/four-model-rewards-20261129
+```
+
+The importer checks all eight SHA-256 manifest entries, every indexed action-array shape and control interval, all 776 canonical native verdicts and validation receipts, unique model/case keys, case-set alignment, and all published means. It does not rerun retrospective stage graders. The build exports 884 reward rows and a sanitized evidence index; original trajectory archives remain in the HF release and local results directory.

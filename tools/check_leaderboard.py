@@ -1,6 +1,7 @@
 """Validate published result semantics, CSV exports and evidence closure."""
 import csv
 import json
+import math
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
@@ -77,6 +78,33 @@ def main():
     assert all(r['data-family'] == by_case[r['data-case']]['family'] for r in rows)
     assert '/robo-si-results/leaderboard.html' in (ROOT/'dist/index.html').read_text(encoding='utf-8')
     assert '/robo-si-results/leaderboard.html' in (ROOT/'dist/sitemap.xml').read_text()
+    four = json.loads((ROOT/'dist/data/four-model-rewards.json').read_text(encoding='utf-8'))
+    assert four == json.loads((ROOT/'site/content/four-model-rewards.json').read_text(encoding='utf-8'))
+    with (ROOT/'dist/data/four-model-rewards.csv').open(encoding='utf-8-sig', newline='') as handle:
+        four_csv = list(csv.DictReader(handle))
+    assert len(four_csv) == len(four['tasks']) == 884
+    assert len({(t['model'], t['case']) for t in four['tasks']}) == 884
+    common_sets = []
+    for model in four['models']:
+        name = model['model']
+        group = [t for t in four['tasks'] if t['model'] == name]
+        assert len(group) == 221 and name in html
+        native = [t['native_score'] for t in group if t['native_score'] is not None]
+        stage = [t['stage_score'] for t in group if t['stage_score'] is not None]
+        shared = [t['stage_score'] for t in group if t['shared']]
+        assert len(native) == model['native_valid_cases']
+        assert len(stage) == model['stage_scored_cases'] and len(shared) == 159
+        assert math.isclose(sum(native)/len(native), model['native_mean'], abs_tol=1e-12)
+        assert math.isclose(sum(stage)/len(stage), model['stage_mean'], abs_tol=1e-12)
+        assert math.isclose(sum(shared)/len(shared), model['shared_stage_mean'], abs_tol=1e-12)
+        common_sets.append({t['case'] for t in group if t['shared']})
+    assert all(s == common_sets[0] for s in common_sets)
+    for task, row in zip(four['tasks'], four_csv):
+        assert (task['model'],task['case']) == (row['model'],row['case'])
+        for field in ['native_score','stage_score']:
+            assert (row[field] == '') if task[field] is None else float(row[field]) == task[field]
+        assert task['success'] is (False if task['native_score'] is not None else None)
+    assert four['models'] == sorted(four['models'],key=lambda m:-m['shared_stage_mean'])
     print(json.dumps({'passed': True, 'tasks': 246, 'valid_scores': valid, 'successes': successes,
                       'unscored_preserved_as_null': 246-valid, 'stage_scores':len(stages),'evidence_digests': len(evidence_files)}))
 

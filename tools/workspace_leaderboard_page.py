@@ -3,6 +3,7 @@ import csv
 import io
 import json
 from collections import Counter
+from four_model_results_page import render_four_model_results
 
 STATUS={
     'verified_success':('确认成功','Verified success'),
@@ -35,8 +36,8 @@ def render_leaderboard(site):
 
     stats=[(246,'完整任务范围','Complete task scope'),(s['valid'],'有效独立评分','Valid evaluations'),(s['success'],'确认成功','Verified successes'),(s['pending'],'待补有效成绩','Scores to complete')]
     hero='<section class="page-hero"><div class="wrap"><p class="eyebrow">RESULTS &amp; LEADERBOARD</p>'
-    hero+=tr('Astra · 完整任务评分','Astra · full task results','h1')
-    hero+=tr('汇总工作区与已归档远端结果，逐项核对 246 个任务的成功状态、原生分数和阶段分。','All retained workspace and archived remote results, reconciled across 246 tasks with success status, native scores and stage scores.','p','class="lead"')
+    hero+=tr('模型结果与排行榜','Model results & leaderboard','h1')
+    hero+=tr('四模型发布结果与 Astra 工作区评分。按各自评测口径展示覆盖、成功和阶段奖励；下方统计卡为 Astra 的 246 项核验结果。','Four-model release results and Astra workspace evaluations, with coverage, success and stage rewards under their respective protocols. The cards below summarize the Astra 246-case audit.','p','class="lead"')
     hero+='<p class="lb-meta">'+tr('数据核验：'+data['updated']+' · 29 个任务族','Data audited: '+data['updated']+' · 29 task families')+'</p>'
     hero+='<div class="lb-stats">'+''.join(f'<div><strong>{n}</strong>'+tr(zh,en)+'</div>' for n,zh,en in stats)+'</div></div></section>'
 
@@ -105,4 +106,4 @@ def render_leaderboard(site):
     method='<div class="lb-method"><p class="eyebrow">SOURCES &amp; COUNTING</p>'+tr('统计口径与完整性','Counting policy & completeness','h2')+'<ul>'+''.join(tr(zh,en,'li') for zh,en in methodology)+'</ul><div class="hero-actions">'
     method+=link('data/leaderboard.json','下载完整评分 JSON','Download full results JSON','button')+link('data/video-gallery.json','参考记录清单','Reference manifest','')+'</div></div>'
     assets=f'<link rel="stylesheet" href="{site.asset("assets/leaderboard.css")}"><script defer src="{site.asset("assets/leaderboard.js")}"></script>'
-    site.page('leaderboard.html','Astra 完整任务评分','Astra full task results','246 项 Astra 任务的原生评分、阶段分、完整覆盖与评测证据。',assets+hero+section(model)+section(family_section)+section(detail,'id="task-results"')+section(method,'id="methodology"'),active='leaderboard')
+    site.page('leaderboard.html','模型结果与排行榜','Model results & leaderboard','四模型共同任务比较与 Astra 246 项任务的评分覆盖、阶段分及评测证据。',assets+hero+section(render_four_model_results(site,table),'id="four-model-results"')+section(model)+section(family_section)+section(detail,'id="task-results"')+section(method,'id="methodology"'),active='leaderboard')
