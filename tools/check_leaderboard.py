@@ -105,6 +105,18 @@ def main():
             assert (row[field] == '') if task[field] is None else float(row[field]) == task[field]
         assert task['success'] is (False if task['native_score'] is not None else None)
     assert four['models'] == sorted(four['models'],key=lambda m:-m['shared_stage_mean'])
+    totals=json.loads((ROOT/'dist/data/model-summary.json').read_text(encoding='utf-8'))
+    assert len(totals)==5 and {m['model'] for m in totals}=={'Astra'}|{m['model'] for m in four['models']}
+    for m in totals:
+        source_tasks=tasks if m['model']=='Astra' else [t for t in four['tasks'] if t['model']==m['model']]
+        native=[t['native_score'] for t in source_tasks if t['native_score'] is not None]
+        stage=[t['stage_score'] for t in source_tasks if t['stage_score'] is not None]
+        scale=1 if m['model']=='Astra' else 100
+        assert m['completed_tasks']==sum(t['success'] is True for t in source_tasks)
+        assert m['attempted']==len(source_tasks) and m['valid_results']==len(native)
+        assert m['native_scored_cases']==len(native) and m['stage_scored_cases']==len(stage)
+        assert math.isclose(m['native_mean'],sum(native)/len(native),abs_tol=1e-12)
+        assert math.isclose(m['stage_mean_100'],scale*sum(stage)/len(stage),abs_tol=1e-12)
     print(json.dumps({'passed': True, 'tasks': 246, 'valid_scores': valid, 'successes': successes,
                       'unscored_preserved_as_null': 246-valid, 'stage_scores':len(stages),'evidence_digests': len(evidence_files)}))
 
