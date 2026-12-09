@@ -43,9 +43,7 @@ class Document(HTMLParser):
         if 'data-paused-family' in a:self.paused_families.append(a)
         if tag=='figure' and a.get('data-record'):self.figures.append(a['data-record'])
         if tag=='article' and 'task-card' in a.get('class','').split():
-            self.current_task_card={**a,'text':[], 'capabilities':[]};self.cards.append(self.current_task_card)
-        if self.current_task_card is not None and tag=='dd' and 'data-capability' in a:
-            self.current_task_card['capabilities'].append((a['data-capability'], a.get('data-zh'), a.get('data-en')))
+            self.current_task_card={**a,'text':[]};self.cards.append(self.current_task_card)
         if tag=='details':self.details.append(a)
         if tag=='meta':self.meta[a.get('name',a.get('property',''))]=a.get('content','')
         if tag=='link' and a.get('rel')=='canonical':self.canonical=a.get('href')
@@ -96,7 +94,7 @@ def main():
     require(set(facets['records'])==set(records),'Four-axis tags must cover all 246 recordings.')
     require(set(facets['dimensions'])==set(dimensions),'Expected embodiment/tools/task/difficulty dimensions.')
     require(json.loads((root/'data/task-facets.json').read_text(encoding='utf-8'))==facets,'Public facet catalog differs from the task index.')
-    require(facets.get('schema_version')==2 and facets.get('difficulty_scheme',{}).get('id')=='overall-task-difficulty','Expected the overall task difficulty scheme.')
+    require(facets.get('schema_version')==3 and facets.get('difficulty_scheme',{}).get('id')=='task-capability-levels','Expected difficulty tags for all applicable capability levels.')
     require(set(facets['dimensions']['difficulty']['values'])=={'l1','l2','l3'},'Difficulty must offer exactly L1, L2 and L3.')
     source_documents={};original_layers={}
     for rid,entry in facets['records'].items():
@@ -104,7 +102,12 @@ def main():
             selected=entry.get(dimension,[])
             require(bool(selected) and len(selected)==len(set(selected)),f'{rid}: missing or duplicate {dimension} tags')
             require(all(value in facets['dimensions'][dimension]['values'] for value in selected),f'{rid}: undefined {dimension} tag')
-        require(len(entry.get('difficulty',[]))==1,f'{rid}: expected one overall difficulty classification')
+        levels=entry['difficulty']
+        require(levels==sorted(levels),f'{rid}: difficulty tags appear out of order')
+        for lang in ('zh','en'):
+            notes=entry.get('difficulty_note_'+lang,'').splitlines()
+            require(len(notes)==len(levels) and all(note.startswith(level.upper()+' · ') and note[5:].strip()
+                        for note,level in zip(notes,levels)),f'{rid}: expected a {lang} rationale for each difficulty tag')
         require(entry.get('difficulty_basis')=='editorial-assessment',f'{rid}: missing difficulty assessment basis')
         require(bool(entry.get('difficulty_note_zh')) and bool(entry.get('difficulty_note_en')),f'{rid}: missing difficulty evidence note')
         evidence=entry.get('difficulty_evidence',[])
@@ -174,13 +177,6 @@ def main():
         path=root/rel;require(path.is_file(),f'Missing active page {rel}')
         if not path.exists():continue
         doc=Document(path);docs[rel]=doc
-        for card in doc.cards:
-            rid = card['id']
-            levels = index['tasks'][rid]['capability_levels']
-            expected = [(level, levels[level]['zh'], levels[level]['en']) for level in ('l1', 'l2', 'l3')]
-            require(card['capabilities']==expected and all(zh in card['text'] for _, zh, _ in expected),
-                    f'{rel}: {rid} needs three visible, bilingual capability descriptions in level order')
-            require('capabilities-'+rid in doc.ids, f'{rel}: missing direct capability link for {rid}')
         require(len(doc.headings)==1,f'{rel}: expected exactly one h1')
         require(len(doc.ids)==len(set(doc.ids)),f'{rel}: duplicate HTML IDs')
         require(bool(doc.canonical),f'{rel}: no canonical URL')
@@ -276,6 +272,7 @@ def main():
             for condition in task.get('conditions_zh',[]):require(condition in displayed,f'{card["id"]}: a scene constraint is not shown')
             require(task.get('scope_zh','') in displayed,f'{card["id"]}: demonstrated scope is not shown')
             entry=facets['records'][card['id']]
+            require('capabilities-'+card['id'] in doc.ids, f'{card["id"]}: missing link target on the difficulty row')
             require(entry['difficulty_note_zh'] in displayed,f'{card["id"]}: difficulty rationale is not visible')
             source_layer=entry.get('source_scene_layer')
             if source_layer:

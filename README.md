@@ -16,11 +16,9 @@ The gallery contains **246 unique reference recordings covering 247 public confi
 
 Select a gallery poster to play its representative video in place, or use the separate family link to browse variants. Videos support inline controls and fullscreen, use same-origin MP4 URLs, and are prepared from the selected Nyx originals at up to 1080p. Native 720p recordings retain their original resolution.
 
-All four tag groups—embodiment, tools, task and difficulty—are shown in full. The 246 tasks use overall L1/L2/L3 difficulty: basic execution; adaptation and planning; diagnosis, recovery and distractor handling. Each task includes its classification rationale, while the 14 original tool-scene layer records are labeled separately.
+Each of the 246 tasks lists its embodiment, tools, task features and applicable difficulty levels. A task that tests both a basic action and independent planning appears under both L1 and L2. A bilingual note explains each tag using the original scene. The 14 original tool-scene layers appear separately.
 
 Each video presents a reference execution, with its goal, scene conditions and demonstration notes alongside it. Agent evaluations use the execution and scoring workflow in the guide.
-
-Every task card also suggests ways to test L1 execution with guidance, L2 independent planning or adaptation, and L3 diagnosis or recovery. The descriptions identify the action to observe and any proposed change in test conditions. Open a task from the leaderboard to read its three suggestions.
 
 ## Site source
 
@@ -29,8 +27,7 @@ Every task card also suggests ways to test L1 execution with guidance, L2 indepe
 | `site/content/site.json` | Site structure, category and family metadata |
 | `site/content/pages.json` | Bilingual research and installation / agent guide |
 | `site/content/tasks_*.json` | Task goals, scene conditions and demonstrated scope |
-| `site/content/task_facets.json` | Four-axis tags, overall L1/L2/L3 difficulty rationales and original tool-scene layer records |
-| `site/content/task_capabilities.json` | Bilingual suggestions for testing three capability levels on every task |
+| `site/content/task_facets.json` | Four-axis tags, applicable difficulty levels and their rationales, and original tool-scene layers |
 | `site/assets/` | CSS and browser JavaScript |
 | `data/video-gallery.json` | Preserved video receipt and provenance; not editorial copy |
 | `site/content/playback_media.json` | Same-origin browser files and their pinned release bundle |
