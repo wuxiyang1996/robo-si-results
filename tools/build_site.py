@@ -32,6 +32,11 @@ PAGES = {}
 FACETS = {}
 PLAYBACK = {}
 DIMENSIONS = ('embodiment', 'tools', 'task', 'difficulty')
+CAPABILITY_LEVELS = {
+    'l1': ('基础执行', 'Basic execution'),
+    'l2': ('适配与规划', 'Adaptation and planning'),
+    'l3': ('诊断与应对', 'Diagnosis and response'),
+}
 ACTIVE = []
 COUNTS = Counter(r['family'] for r in RECORDS.values())
 BY_CATEGORY = {f: c for c in CONFIG['categories'] for f in c['families']}
@@ -129,7 +134,7 @@ def facet_controls(records, family=False):
     return '<div class="facet-controls">'+''.join(fields)+'</div>'
 
 def facet_guide():
-    return '<details class="facet-guide"><summary>'+tr('标签说明','About the tags')+'</summary>'+tr('按机器人、场景工具、任务特点和难度筛选。工具标签也包括供机器人选择的候选工具。','Filter by robot, physical tools, task features and difficulty. Tool tags include the candidates available in each scene.','p')+tr('图集按任务的整体复杂度分为三档：','The gallery groups tasks by overall complexity:','p')+'<ul>'+tr('L1 · 基础执行：在方案明确的条件下完成直接操作或较短的动作序列。','L1 · Basic execution: direct operations or short action sequences with a clear approach.','li')+tr('L2 · 能力适配与规划：在已知约束下安排多步操作，选择适合工具和身体的方法，或协调多个机器人。','L2 · Adaptation and planning: multi-step actions under known constraints, methods suited to the tools and robot body, or coordination between robots.','li')+tr('L3 · 诊断、恢复与干扰辨别：处理隐藏状态、误导候选或故障，通过诊断、恢复和试验判断可行性。','L3 · Diagnosis, recovery and distractors: hidden states, misleading candidates or faults that call for diagnosis, recovery and experiments to judge feasibility.','li')+'</ul>'+tr('每项任务附有分级理由；原任务定义过工具场景层的，也单独标出该层号。','Each task includes its classification rationale. Original tool-scene layers, where defined, appear as a separate label.','p')+'</details>'
+    return '<details class="facet-guide"><summary>'+tr('标签说明','About the tags')+'</summary>'+tr('按机器人、场景工具、任务特点和难度筛选。工具标签也包括供机器人选择的候选工具。','Filter by robot, physical tools, task features and difficulty. Tool tags include the candidates available in each scene.','p')+tr('图集按任务的整体复杂度分为三档：','The gallery groups tasks by overall complexity:','p')+'<ul>'+tr('L1 · 基础执行：在方案明确的条件下完成直接操作或较短的动作序列。','L1 · Basic execution: direct operations or short action sequences with a clear approach.','li')+tr('L2 · 能力适配与规划：在已知约束下安排多步操作，选择适合工具和身体的方法，或协调多个机器人。','L2 · Adaptation and planning: multi-step actions under known constraints, methods suited to the tools and robot body, or coordination between robots.','li')+tr('L3 · 诊断、恢复与干扰辨别：处理隐藏状态、误导候选或故障，通过诊断、恢复和试验判断可行性。','L3 · Diagnosis, recovery and distractors: hidden states, misleading candidates or faults that call for diagnosis, recovery and experiments to judge feasibility.','li')+'</ul>'+tr('整体难度按原场景评定。任务卡另列三种能力测法，并说明各自的测试条件。已定义工具场景层的任务也标出原始层号。','Overall difficulty describes the original scene. Each task card also gives three ways to test capabilities and the conditions for each. Original tool-scene layers appear where defined.','p')+'</details>'
 
 def facet_summary(records):
     rows=[]
@@ -170,7 +175,7 @@ def cta():
 def home():
     contributions=''.join(f'<article class="contribution"><span class="number">0{i}</span><div>{tr(x["title_zh"],x["title_en"],"h2")}{tr(x["body_zh"],x["body_en"],"p")}</div></article>' for i,x in enumerate(CONFIG['contributions'],1))
     body=f'''<section class="hero"><div class="wrap"><p class="eyebrow">CODE · EXPERIMENT · PHYSICAL ACTION</p>{tr(CONFIG['research_question_zh'],CONFIG['research_question_en'],'h1')}{tr(CONFIG['intro_zh'],CONFIG['intro_en'],'p','class="lead"')}<div class="hero-actions">{link('#categories','观看任务演示','Explore the tasks','button')}{link('research.html','阅读研究问题','Read the research')}</div></div></section>
-    <div class="wrap"><div class="contributions">{contributions}</div></div><section class="section" id="categories"><div class="wrap"><div class="section-head"><div><p class="eyebrow">THE TASK GALLERY</p>{tr('任务图集','Task gallery','h2')}{tr('点击播放，在这里观看每个任务族的代表演示；还可以全屏观看或查看全部任务。','Play a representative demonstration here, watch fullscreen, or explore all tasks in the family.','p')}</div>{link('tasks/search.html','查找具体任务','Find a specific task')}</div>{family_gallery()}{gallery_note()}</div></section>{cta()}'''
+    <div class="wrap"><div class="contributions">{contributions}</div></div><section class="section" id="categories"><div class="wrap"><div class="section-head"><div><p class="eyebrow">THE TASK GALLERY</p>{tr('任务图集','Task gallery','h2')}{tr('播放代表演示，或打开任务查看 L1、L2、L3 各自能测什么。','Play a reference demonstration or open a task to see what you can test at L1, L2 and L3.','p')}</div>{link('tasks/search.html','查找具体任务','Find a specific task')}</div>{family_gallery()}{gallery_note()}</div></section>{cta()}'''
     page('index.html',CONFIG['research_question_zh'],CONFIG['research_question_en'],CONFIG['intro_zh'],body,active='home')
 
 def family_card(fid):
@@ -197,6 +202,35 @@ def family_gallery():
     empty='<div class="empty-results" data-family-empty hidden>'+tr('没有匹配的任务。试试其他标签组合，或选择全部类别。','No matching tasks. Try another tag combination or choose all categories.')+'</div>'
     return '<div class="family-browser" data-family-gallery data-default-category="all"><div class="gallery-tags" role="group" aria-label="任务类别 / Task categories">'+''.join(buttons)+'</div>'+filters+'<div class="gallery-context">'+''.join(captions)+'<p data-category-caption="all">'+tr('从取物、搬运到装配和协作，浏览所有任务族。','Explore all families, from retrieval and transport to assembly and collaboration.')+'</p><span class="family-result-count" data-family-count role="status" aria-live="polite">'+tr('29 个任务族 · 246 个任务','29 families · 246 tasks')+'</span></div><div class="family-grid" id="family-grid">'+''.join(family_card(f) for c in CONFIG['categories'] for f in c['families'] if COUNTS[f])+ '</div>'+empty+''.join(paused)+f'<script type="application/json" data-facet-records>{data}</script></div>'
 
+def load_capability_levels():
+    groups = json.loads((SOURCE / 'content/task_capabilities.json').read_text(encoding='utf-8'))
+    covered = set()
+    for group in groups:
+        levels = group['levels']
+        if not group['records'] or set(levels) != set(CAPABILITY_LEVELS):
+            raise ValueError(f"Expected tasks and L1–L3 descriptions in {group['records']}")
+        for level, copy in levels.items():
+            if set(copy) != {'zh', 'en'} or not all(isinstance(s, str) and s.strip() for s in copy.values()):
+                raise ValueError(f"Missing bilingual {level} description for {group['records']}")
+        for rid in group['records']:
+            if rid in covered or rid not in RECORDS:
+                raise ValueError(f'Unknown or duplicate capability entry for {rid}')
+            TASKS[rid]['capability_levels'] = levels
+            covered.add(rid)
+    if covered != set(RECORDS):
+        raise ValueError(f'Missing capability descriptions for {sorted(set(RECORDS) - covered)}')
+
+def capability_section(rid):
+    rows = []
+    for level, (zh, en) in CAPABILITY_LEVELS.items():
+        copy = TASKS[rid]['capability_levels'][level]
+        rows.append(
+            f'<div><dt><b>{level.upper()}</b> {tr(zh, en)}</dt>'
+            + tr(copy['zh'], copy['en'], 'dd', f'data-capability="{level}"') + '</div>'
+        )
+    heading = tr('分级评测建议', 'How to test each level', 'h3')
+    return f'<section class="task-capabilities" id="capabilities-{e(rid)}">{heading}<dl>{"".join(rows)}</dl></section>'
+
 def task_card(r):
     rid=r['record_id']; t=TASKS[rid]
     is_exit=r.get('accepted_exit') or 'safe-exit' in FACETS['records'][rid]['task']
@@ -210,7 +244,8 @@ def task_card(r):
     facets=FACETS['records'][rid]
     attributes=' '.join(f'data-{d}="{e("|".join(facets[d]))}"' for d in DIMENSIONS)
     all_text+=' '+' '.join(FACETS['dimensions'][d]['values'][v][lang] for d in DIMENSIONS for v in facets[d] for lang in ('label_zh','label_en'))
-    return f'''<article class="task-card" id="{e(rid)}" data-filter-card data-search="{e(all_text)}" {attributes} data-outcome="{'exit' if is_exit else 'execution'}">{aliases}{player(rid)}<p class="task-card-id">{e(' · '.join(r.get('public_case_ids',[rid])))}</p>{tr(t['title_zh'],t['title_en'],'h2')}{outcome}{task_facet_tags(rid)}{brief}{scope}</article>'''
+    all_text += ' ' + ' '.join(text for level in t['capability_levels'].values() for text in level.values())
+    return f'''<article class="task-card" id="{e(rid)}" data-filter-card data-search="{e(all_text)}" {attributes} data-outcome="{'exit' if is_exit else 'execution'}">{aliases}{player(rid)}<p class="task-card-id">{e(' · '.join(r.get('public_case_ids',[rid])))}</p>{tr(t['title_zh'],t['title_en'],'h2')}{outcome}{task_facet_tags(rid)}{brief}{scope}{capability_section(rid)}</article>'''
 
 def toolbar(records):
     return f'''<div class="toolbar task-toolbar"><div class="search-field"><label for="task-search">{tr('查找任务','Search')}</label><input id="task-search" type="search" placeholder="任务、机器人或关键词" data-placeholder-zh="任务、机器人或关键词" data-placeholder-en="Task, robot or keyword" aria-label="查找任务 / Search tasks"></div><select id="outcome-filter" aria-label="按目标类型筛选 / Filter by target type"><option value="" data-zh="全部目标" data-en="All goals">全部目标</option><option value="execution" data-zh="操作任务" data-en="Manipulation">操作任务</option><option value="exit" data-zh="安全退出" data-en="Safe exit">安全退出</option></select><button class="reset-filter" type="button" data-reset-filter>{tr('重置','Reset')}</button><span class="filter-count" id="filter-count" role="status" aria-live="polite">{len(records)} / {len(records)}</span>{facet_controls(records)}</div>{facet_guide()}'''
@@ -242,9 +277,9 @@ def families():
 
 def directory():
     form=f'<form class="toolbar" action="{local("tasks/search.html")}" method="get"><div class="search-field"><label for="global-search">{tr("查找任务","Search")}</label><input id="global-search" type="search" name="q" placeholder="任务、机器人或关键词" data-placeholder-zh="任务、机器人或关键词" data-placeholder-en="Task, robot or keyword"></div><input type="hidden" name="lang" value="zh"><button class="button" type="submit">{tr("搜索全部任务","Search all tasks")}</button></form>'
-    body=breadcrumbs([('','任务图集','Tasks')])+'<section class="page-hero"><div class="wrap"><p class="eyebrow">TASK GALLERY</p>'+tr('从你关心的问题开始','Find the problem you care about','h1')+tr('点击播放，在当前页面观看代表演示。选择“查看任务”，继续浏览同一任务族的不同场景。','Play a representative demonstration on this page. Choose “Explore tasks” to see the family’s other scenarios.','p','class="lead"')+'</div></section><section class="section" style="padding-top:0"><div class="wrap">'+family_gallery()+form+gallery_note()+'</div></section>'
+    body=breadcrumbs([('','任务图集','Tasks')])+'<section class="page-hero"><div class="wrap"><p class="eyebrow">TASK GALLERY</p>'+tr('从你关心的问题开始','Find the problem you care about','h1')+tr('播放各任务族的代表演示。打开具体任务，查看它的整体难度和 L1 至 L3 的能力测法。','Play a family’s reference demonstration. Open a task to see its overall difficulty and how to test capabilities at L1, L2 and L3.','p','class="lead"')+'</div></section><section class="section" style="padding-top:0"><div class="wrap">'+family_gallery()+form+gallery_note()+'</div></section>'
     page('tasks/index.html','任务图集','Task gallery','按物理难点、机器人和工具浏览任务设计与参考录像。',body)
-    body=breadcrumbs([('tasks/','任务图集','Tasks'),('','查找任务','Search')])+'<section class="page-hero"><div class="wrap">'+tr('查找任务','Find a task','h1')+tr('输入任务名称、机器人或关键词，进一步按任务特点筛选。','Search by task, robot or keyword, then narrow by task features.','p','class="lead"')+'</div></section><section class="section search-page" style="padding-top:0"><div class="wrap">'+tasks_grid(list(RECORDS.values()))+gallery_note()+'</div></section>'
+    body=breadcrumbs([('tasks/','任务图集','Tasks'),('','查找任务','Search')])+'<section class="page-hero"><div class="wrap">'+tr('查找任务','Find a task','h1')+tr('按名称、机器人或能力关键词查找任务。每张任务卡都列出 L1 至 L3 的建议测法。','Search by task, robot or capability. Each card suggests tests for L1, L2 and L3.','p','class="lead"')+'</div></section><section class="section search-page" style="padding-top:0"><div class="wrap">'+tasks_grid(list(RECORDS.values()))+gallery_note()+'</div></section>'
     page('tasks/search.html','查找任务','Find a task','搜索所有任务的目标、机器人、工具与任务特点。',body)
 
 def document_block(block):
@@ -348,6 +383,7 @@ def main():
         r=RECORDS[rid];TASKS[rid]={**r,'description_zh':'任务说明正在整理。','description_en':'Task description in progress.','robots':[],'tags':[],'scope_zh':'','scope_en':''}
     assert set(TASKS)==set(RECORDS)
     assert set(FAMILIES)==set(BY_CATEGORY)
+    load_capability_levels()
     FACETS.update(json.loads((SOURCE/'content/task_facets.json').read_text(encoding='utf-8')))
     assert set(FACETS['records'])==set(RECORDS), 'Task facets must cover every recording'
     assert set(FACETS['dimensions'])==set(DIMENSIONS), 'Expected four independent tag dimensions'

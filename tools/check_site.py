@@ -43,7 +43,9 @@ class Document(HTMLParser):
         if 'data-paused-family' in a:self.paused_families.append(a)
         if tag=='figure' and a.get('data-record'):self.figures.append(a['data-record'])
         if tag=='article' and 'task-card' in a.get('class','').split():
-            self.current_task_card={**a,'text':[]};self.cards.append(self.current_task_card)
+            self.current_task_card={**a,'text':[], 'capabilities':[]};self.cards.append(self.current_task_card)
+        if self.current_task_card is not None and tag=='dd' and 'data-capability' in a:
+            self.current_task_card['capabilities'].append((a['data-capability'], a.get('data-zh'), a.get('data-en')))
         if tag=='details':self.details.append(a)
         if tag=='meta':self.meta[a.get('name',a.get('property',''))]=a.get('content','')
         if tag=='link' and a.get('rel')=='canonical':self.canonical=a.get('href')
@@ -172,6 +174,13 @@ def main():
         path=root/rel;require(path.is_file(),f'Missing active page {rel}')
         if not path.exists():continue
         doc=Document(path);docs[rel]=doc
+        for card in doc.cards:
+            rid = card['id']
+            levels = index['tasks'][rid]['capability_levels']
+            expected = [(level, levels[level]['zh'], levels[level]['en']) for level in ('l1', 'l2', 'l3')]
+            require(card['capabilities']==expected and all(zh in card['text'] for _, zh, _ in expected),
+                    f'{rel}: {rid} needs three visible, bilingual capability descriptions in level order')
+            require('capabilities-'+rid in doc.ids, f'{rel}: missing direct capability link for {rid}')
         require(len(doc.headings)==1,f'{rel}: expected exactly one h1')
         require(len(doc.ids)==len(set(doc.ids)),f'{rel}: duplicate HTML IDs')
         require(bool(doc.canonical),f'{rel}: no canonical URL')

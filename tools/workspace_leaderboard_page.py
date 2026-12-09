@@ -37,6 +37,7 @@ def render_leaderboard(site):
     hero='<section class="page-hero"><div class="wrap"><p class="eyebrow">RESULTS &amp; LEADERBOARD</p>'
     hero+=tr('Robo-SI 排行榜','Robo-SI leaderboard','h1')
     hero+=tr('完成了多少任务，以及距离完成还有多远。','How many tasks models solve, and how far they progress.','p','class="lead"')
+    hero+=link('tasks/search.html','查看每项任务的 L1–L3 能力测法','Explore L1–L3 tests for each task')
     hero+='</div></section>'
 
     counts=Counter(t['status'] for t in tasks)
@@ -62,7 +63,10 @@ def render_leaderboard(site):
         row=f'<tr data-lb-row data-case="{e(rid)}" data-family="{e(task["family"])}" data-status="{e(task["status"])}" data-search="{search}"><th scope="row">'
         row+=link(site.family_url(task['family'])+'#'+rid,rid,rid,'')+'<small>'+tr(copy['title_zh'],copy['title_en'])+'</small></th>'
         row+=td(task['family'])+td(status)+td('—' if task['stage_score'] is None else f'{task["stage_score"]/100:.4f}')
-        rows.append(row+td(proof+'<small>'+link(site.family_url(task['family'])+'#'+rid,'参考演示','Reference demo','')+'</small>')+'</tr>')
+        family_page = site.family_url(task['family'])
+        resources = (link(family_page+'#'+rid,'参考演示','Reference demo',''),
+                     link(family_page+'#capabilities-'+rid,'分级评测建议','How to test each level',''))
+        rows.append(row+td(proof+''.join('<small>'+item+'</small>' for item in resources))+'</tr>')
     detail='<div class="section-head"><div><p class="eyebrow">ALL 246 TASKS</p>'+tr('逐项成绩与证据','Task scores & evidence','h2')+'</div>'+link('data/leaderboard-tasks.csv','下载完整 CSV','Download full CSV','')+'</div>'
     detail+=tr('阶段分统一显示为 0–1；「—」表示无对应成绩。原始评分和参考演示通过证据链接查看。','Stage rewards are displayed on a 0–1 scale; “—” indicates an unavailable score. Evidence links retain original scores and reference demonstrations.','p')+filters
     detail+='<p id="lb-count" role="status" aria-live="polite" data-zh="显示 246 / 246 项任务" data-en="Showing 246 / 246 tasks">显示 246 / 246 项任务</p>'

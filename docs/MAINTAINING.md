@@ -11,6 +11,7 @@ GitHub Pages at <https://wuxiyang1996.github.io/robo-si-results/> is the main de
 | `site/content/research_interactive.json` | Three evaluation tracks, seven sandbox components and their walkthrough, in both languages |
 | `site/content/tasks_*.json` | Bilingual task goals, scene constraints, and demonstrated scope |
 | `site/content/task_facets.json` | Four tag vocabularies, overall difficulty assignments and rationales, and original tool-scene layer evidence |
+| `site/content/task_capabilities.json` | Per-task suggestions for assessing execution, planning and diagnosis |
 | `site/assets/site.css` | Styling |
 | `site/assets/site.js` | Browser behavior |
 | `tools/build_site.py` | Current-page generation and legacy redirects |
@@ -48,6 +49,8 @@ Difficulty describes the task's **overall complexity**, using the user-confirmed
 Assign every one of the 246 records exactly one value, `l1`, `l2` or `l3`, with `difficulty_basis: "editorial-assessment"` and a task-specific bilingual rationale in `difficulty_note_zh` / `difficulty_note_en`. The rationale is displayed below the complete tag set. Assess the task's conditions and required decisions; task-ID suffixes and execution-interface levels are not automatic difficulty assignments.
 
 Keep the 14 original tool-scene layer declarations separately in `source_scene_layer`, with `value` (`layer-1`, `layer-2` or `layer-3`), `note_zh`, `note_en`, and `sources`. Other records use `null`. These source layers describe the proposal's cumulative, same-seed tool scenes and appear as “原始工具场景层 / Original tool-scene layer”; they do not replace the overall difficulty label. Website difficulty metadata remains separate from evaluated-agent observations and prompts. Public copies are emitted in `data/task-facets.json` and `data/task-index.json`.
+
+Maintain the three suggested capability tests in `task_capabilities.json`. Each group lists the recording IDs that share the same observations and gives Chinese and English copy for each level. Describe an observable action that fits the task's goal, including safe exit where applicable. Phrase extra trials or scene changes as conditions. The build checks coverage and publishes the descriptions under each task's `capability_levels` in `data/task-index.json`. The leaderboard links directly to the corresponding section on the family page.
 
 ## Routes and local checks
 

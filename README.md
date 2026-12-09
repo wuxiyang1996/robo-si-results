@@ -20,6 +20,8 @@ All four tag groups—embodiment, tools, task and difficulty—are shown in full
 
 Each video presents a reference execution, with its goal, scene conditions and demonstration notes alongside it. Agent evaluations use the execution and scoring workflow in the guide.
 
+Every task card also suggests ways to test L1 execution with guidance, L2 independent planning or adaptation, and L3 diagnosis or recovery. The descriptions identify the action to observe and any proposed change in test conditions. Open a task from the leaderboard to read its three suggestions.
+
 ## Site source
 
 | Source | Purpose |
@@ -28,6 +30,7 @@ Each video presents a reference execution, with its goal, scene conditions and d
 | `site/content/pages.json` | Bilingual research and installation / agent guide |
 | `site/content/tasks_*.json` | Task goals, scene conditions and demonstrated scope |
 | `site/content/task_facets.json` | Four-axis tags, overall L1/L2/L3 difficulty rationales and original tool-scene layer records |
+| `site/content/task_capabilities.json` | Bilingual suggestions for testing three capability levels on every task |
 | `site/assets/` | CSS and browser JavaScript |
 | `data/video-gallery.json` | Preserved video receipt and provenance; not editorial copy |
 | `site/content/playback_media.json` | Same-origin browser files and their pinned release bundle |

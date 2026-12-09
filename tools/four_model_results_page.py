@@ -82,7 +82,9 @@ def render_four_model_results(site, table):
     for model in data['models']:
         detail = []
         for r in sorted((r for r in data['tasks'] if r['model']==model['model']), key=lambda r:r['case']):
-            cells = [e(r['case']),tr('完成','Solved') if r['success'] else tr('未完成','Not solved') if r['success'] is False else '—',
+            rid = r['case']
+            target = site.family_url(site.RECORDS[rid]['family']) + '#capabilities-' + rid
+            cells = [link(target, rid, rid, ''),tr('完成','Solved') if r['success'] else tr('未完成','Not solved') if r['success'] is False else '—',
                      '—' if r['stage_score'] is None else f"{r['stage_score']:.4f}", tr(*labels[r['stage_status']])]
             detail.append('<tr>'+''.join('<td>'+str(c)+'</td>' for c in cells)+'</tr>')
         html += '<details class="lb-families"><summary>'+e(model['model'])+'</summary>'
