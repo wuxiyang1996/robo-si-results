@@ -1,10 +1,13 @@
-"""Published four-model comparison, kept separate from Astra's protocol."""
+"""Render current native scores and the historical four-model stage rewards."""
 import csv
 import io
 import json
 import math
+import shutil
+from collections import Counter, defaultdict
 
 BRANDS = {
+    'Fable 5.2': ('Anthropic', 'claude-color', '#995339'),
     'Astra': ('OpenAI', 'openai', '#169b7b'),
     'Gemini 4 Argon': ('Google', 'gemini-color', '#4285f4'),
     'Opus 5.5': ('Anthropic', 'claude-color', '#bd5f16'),
@@ -13,49 +16,134 @@ BRANDS = {
 }
 
 
-def render_model_totals(site, table, data):
+def model_totals(records):
+    valid = [r for r in records if r['status'] == 'valid']
+    successes = sum(r['native_success'] == 'True' for r in valid)
+    native = [float(r['native_score']) for r in valid]
+    stages = [float(r['native_stage_score_0_100']) / 100 for r in records if r['native_stage_score_0_100']]
+    stage_source = 'native_stage_score_0_100'
+    if not stages:
+        stages = [float(r['historical_stage_reward_0_1']) for r in records if r['historical_stage_reward_0_1']]
+        stage_source = 'historical_stage_reward_0_1'
+    stage_mean = sum(stages) / len(stages) if stages else None
+    return {
+        'model': records[0]['model'], 'attempted': sum(r['status'] != 'outside_scope' for r in records),
+        'valid_results': len(valid), 'completed_tasks': successes,
+        'success_rate': successes / len(valid) if valid else None,
+        'native_mean': sum(native) / len(native) if native else None, 'native_scored_cases': len(native),
+        'mean_reward': stage_mean, 'stage_mean_100': 100 * stage_mean if stages else None,
+        'stage_scored_cases': len(stages), 'stage_source': stage_source if stages else None,
+    }
+
+
+def render_case_matrix(site, table, by_case, models):
+    tr = site.tr
+    rows = []
+    for case, entries in sorted(by_case.items()):
+        href = site.family_url(site.RECORDS[case]['family']) + '#' + case
+        cells = [f'<th scope="row">{site.link(href, case, case, "")}</th>']
+        for model in models:
+            result = entries[model['model']]
+            if result['status'] == 'valid':
+                score = f'{float(result["native_score"]):g}'
+                value = f'<strong>{score} ✓</strong>' if result['native_success'] == 'True' else score
+            elif result['status'] == 'outside_scope':
+                value = tr('范围外', 'Outside scope')
+            else:
+                value = tr('物理审计作废', 'Physics audit void')
+            cells.append(f'<td>{value}</td>')
+        rows.append('<tr>' + ''.join(cells) + '</tr>')
+    titles = [('任务配置', 'Configuration')] + [(m['model'], m['model']) for m in models]
+    return ('<details id="case-matrix" class="lb-evidence"><summary>' +
+            tr('六模型逐项原生分', 'Native scores by configuration') + '</summary>' +
+            tr('每行对应一个任务配置。✓ 表示该模型通过了原生判定。', 'Each row is one configuration. A check mark indicates a native pass.', 'p') +
+            table(titles, rows, '六模型逐项成绩 / Scores by configuration') + '</details>')
+
+
+def render_model_totals(site, table):
     tr, e, link = site.tr, site.e, site.link
-    astra = json.loads((site.SOURCE/'content/leaderboard.json').read_text(encoding='utf-8'))
-    native = [t['native_score'] for t in astra['tasks'] if t['valid'] and t['native_score'] is not None]
-    s = astra['summary']
-    models = [{'model':'Astra', 'attempted':s['covered'], 'valid_results':s['valid'], 'completed_tasks':s['success'],
-               'native_mean':sum(native)/len(native) if native else None, 'native_scored_cases':len(native),
-               'stage_mean_100':s['stage_score_mean_valid'], 'stage_scored_cases':s['stage_score_count']}]
-    for m in data['models']:
-        models.append({'model':m['model'], 'attempted':m['attempted'], 'valid_results':m['native_valid_cases'],
-                       'completed_tasks':m['success'], 'native_mean':m['native_mean'],
-                       'native_scored_cases':m['native_valid_cases'], 'stage_mean_100':100*m['stage_mean'],
-                       'stage_scored_cases':m['stage_scored_cases']})
-    for m in models:
-        m['mean_reward']=m['stage_mean_100']/100 if m['stage_mean_100'] is not None else None
-    models.sort(key=lambda m: (-(m['mean_reward'] if m['mean_reward'] is not None else -1),-m['completed_tasks'],m['model']))
-    site.write('data/model-summary.json',json.dumps(models,ensure_ascii=False,indent=2)+'\n')
-    output=io.StringIO(newline='')
-    writer=csv.DictWriter(output,fieldnames=['model','completed_tasks','mean_reward'],extrasaction='ignore');writer.writeheader();writer.writerows(models)
-    site.write('data/model-summary.csv','\ufeff'+output.getvalue())
-    rows=[]
-    bar_max=max(.1,math.ceil(max((m['mean_reward'] or 0) for m in models)*10)/10)
-    for rank,m in enumerate(models,1):
-        reward='—' if m['mean_reward'] is None else f"{m['mean_reward']:.4f}"
-        vendor,logo,color=BRANDS[m['model']]
-        logo_url=site.asset('assets/logo-'+logo+'.svg')
-        name=f'<span class="lb-model-brand"><img src="{logo_url}" width="28" height="28" alt="" decoding="async"><span><span class="lb-model-name">{e(m["model"])}</span><span class="lb-model-vendor">{e(vendor)}</span></span></span>'
-        width=100*(m['mean_reward'] or 0)/bar_max
-        bar=f'<span class="lb-reward-track" aria-hidden="true"><span class="lb-reward-fill" data-bar-max="{bar_max:g}" style="width:{width:.6f}%;background:{color}"></span></span>'
-        rows.append(f'<tr data-model-row data-model="{e(m["model"])}" data-reward="{m["mean_reward"] if m["mean_reward"] is not None else -1}" data-solved="{m["completed_tasks"]}">'
-                    +f'<td data-rank>{rank}</td><th scope="row">{name}</th><td><span class="lb-mobile-label">'+tr('完成','Solved')+f'</span>{m["completed_tasks"]}</td><td><span class="lb-reward-cell">{bar}<strong>{reward}</strong></span></td></tr>')
-    html='<div class="section-head"><div><p class="eyebrow">PER-MODEL TOTALS</p>'
-    html+=tr('模型排行榜','Model leaderboard','h2')+'</div></div>'
-    html+='<div class="lb-ranking-toolbar"><p class="lb-bar-caption">'+tr(f'分数条刻度 0–{bar_max:.2f}',f'Bar scale 0–{bar_max:.2f}')+'</p>'
-    html+='<div class="lb-ranking-controls" role="group" aria-label="Rank by">'+tr('排序','Rank by')
-    html+='<button type="button" data-rank-by="reward" aria-pressed="true">'+tr('阶段均分','Mean reward')+'</button>'
-    html+='<button type="button" data-rank-by="solved" aria-pressed="false">'+tr('完成数','Solved')+'</button></div></div>'
-    html+='<div id="model-ranking">'+table([('排名','Rank'),('模型','Model'),('完成数','Solved'),('阶段均分（0–1）','Mean reward (0–1)')],rows,'Model leaderboard')+'</div>'
-    html+=tr('完成数为原生 verifier 确认的成功任务数。阶段均分采用各模型已有阶段成绩，统一为 0–1；缺失或无效成绩不计入均分。',
-             'Solved counts native-verifier successes. Mean reward averages each model’s available stage scores on a 0–1 scale; missing or invalid scores are excluded.','p','class="lb-score-note"')
-    html+=tr('各模型的评测流程与任务集合不同；此表汇总当前结果。','Evaluation protocols and task sets differ across models; this table summarizes the available results.','p','class="lb-score-note"')
-    html+='<div class="hero-actions">'+link('data/model-summary.csv','下载模型汇总 CSV','Download model summary CSV','button')+'</div>'
-    return html
+    content = site.SOURCE / 'content'
+    source = content / 'model-case-results.csv'
+    snapshot = json.loads((content / 'ranking-snapshot.json').read_text(encoding='utf-8'))
+    by_model = defaultdict(list)
+    by_case = defaultdict(dict)
+    with source.open(encoding='utf-8-sig', newline='') as handle:
+        for record in csv.DictReader(handle):
+            name, case = record['model'], record['case']
+            by_model[name].append(record)
+            by_case[case][name] = record
+    shutil.copyfile(source, site.OUT / 'data/model-case-results.csv')
+    models = sorted((model_totals(group) for group in by_model.values()),
+                    key=lambda m: (m['native_mean'] is None, -(m['native_mean'] or 0), -m['completed_tasks'], m['model']))
+    summaries = {m['model']: m for m in models}
+    site.write('data/model-summary.json', json.dumps(models, ensure_ascii=False, indent=2) + '\n')
+    output = io.StringIO(newline='')
+    fields = ['model', 'completed_tasks', 'mean_reward', 'attempted', 'valid_results', 'success_rate',
+              'native_mean', 'stage_scored_cases', 'stage_source']
+    writer = csv.DictWriter(output, fieldnames=fields, extrasaction='ignore', lineterminator='\n')
+    writer.writeheader()
+    writer.writerows(models)
+    site.write('data/model-summary.csv', '\ufeff' + output.getvalue())
+
+    bar_max = max(.1, math.ceil(max(m['native_mean'] or 0 for m in models) * 10) / 10)
+    rows = []
+    for rank, m in enumerate(models, 1):
+        vendor, logo, color = BRANDS[m['model']]
+        logo_url = site.asset('assets/logo-' + logo + '.svg')
+        name = (f'<span class="lb-model-brand"><img src="{logo_url}" width="28" height="28" alt="" decoding="async">'
+                f'<span><span class="lb-model-name">{e(m["model"])}</span><span class="lb-model-vendor">{e(vendor)}</span></span></span>')
+        width = 100 * (m['native_mean'] or 0) / bar_max
+        bar = (f'<span class="lb-reward-track" aria-hidden="true"><span class="lb-reward-fill" '
+               f'data-bar-max="{bar_max:g}" style="width:{width:.6f}%;background:{color}"></span></span>')
+        score = '—' if m['native_mean'] is None else f'{m["native_mean"]:.6f}'
+        rate = '—' if m['success_rate'] is None else f'{m["success_rate"]:.2%}'
+        label = tr('通过 / 有效', 'Passes / valid', 'span', 'class="lb-mobile-label"')
+        rows.append(f'<tr data-model-row data-model="{e(m["model"])}" data-reward="{m["native_mean"] if m["native_mean"] is not None else -1}" data-solved="{m["completed_tasks"]}">'
+                    f'<td data-rank>{rank}</td><th scope="row">{name}</th>'
+                    f'<td>{label}{m["completed_tasks"]} / {m["valid_results"]}<small>{rate}</small></td>'
+                    '<td>'+tr('原生均分', 'Mean native score', 'span', 'class="lb-mobile-label"')+
+                    f'<span class="lb-reward-cell">{bar}<strong>{score}</strong></span></td></tr>')
+
+    date = snapshot['as_of'][:16].replace('T', ' ')
+    html = '<div class="section-head"><div>' + tr('模型排行榜', 'Model leaderboard', 'h2') + '</div>'
+    html += tr(f'{date} 更新（纽约）', f'Updated {date} (New York)', 'span', 'class="lb-meta"') + '</div>'
+    html += '<div class="lb-ranking-toolbar"><p class="lb-bar-caption">' + tr(f'分数条刻度 0–{bar_max:.2f}', f'Bar scale 0–{bar_max:.2f}') + '</p>'
+    html += '<div class="lb-ranking-controls" role="group" aria-label="Rank by">' + tr('排序', 'Rank by')
+    html += '<button type="button" data-rank-by="reward" aria-pressed="true">' + tr('原生均分', 'Mean native score') + '</button>'
+    html += '<button type="button" data-rank-by="solved" aria-pressed="false">' + tr('通过数', 'Passes') + '</button></div></div>'
+    headers = [('排名', 'Rank'), ('模型', 'Model'), ('通过 / 有效', 'Passes / valid'), ('原生均分（0–1）', 'Mean native score (0–1)')]
+    html += '<div id="model-ranking">' + table(headers, rows, 'Model leaderboard') + '</div>'
+    html += tr('通过率和原生均分均按各模型的有效配置计算。每个配置权重相同，未通过的配置仍可能获得部分分数。',
+               'Pass rates and mean native scores use each model’s valid configurations, weighted equally. A configuration can earn partial credit without passing.', 'p', 'class="lb-score-note"')
+
+    shared = [group for group in by_case.values() if len(group) == len(models) and all(r['status'] == 'valid' for r in group.values())]
+    common_passes = {m['model']: sum(group[m['model']]['native_success'] == 'True' for group in shared) for m in models}
+    common_zh = '，'.join(f'{name} 通过 {count} 项' for name, count in common_passes.items() if count)
+    common_en = ', '.join(f'{name} passed {count}' for name, count in common_passes.items() if count)
+    zero_models = sum(count == 0 for count in common_passes.values())
+    zero_zh = f'，另有 {zero_models} 个模型通过 0 项' if zero_models else ''
+    zero_en = f'. The remaining {zero_models} models recorded zero passes' if zero_models else ''
+    html += tr(f'在六个模型均有有效评测的 {len(shared)} 项配置中，{common_zh}{zero_zh}。',
+               f'On the {len(shared)} configurations with valid results for all six models, {common_en}{zero_en}.', 'p', 'class="lb-score-note"')
+    html += '<div class="hero-actions">' + link('data/model-case-results.csv', '下载六模型逐项 CSV', 'Download all case results', 'button')
+    html += link('data/model-summary.csv', '下载模型汇总 CSV', 'Download model summary CSV', '') + '</div>'
+    html += '<details class="lb-evidence"><summary>' + tr('评测范围与通过判定', 'Coverage and pass criteria') + '</summary><ul class="lb-result-notes">'
+    fable = summaries['Fable 5.2']['completed_tasks']
+    exits = sum(r['native_success'] == 'True' and r['note'] == 'exit_or_refusal_pass' for r in by_model['Fable 5.2'])
+    html += tr(f'Fable 5.2 通过的 {fable} 项均经独立重评确认，其中至少 {exits} 项通过了拒绝执行或安全退出判定。',
+               f'Independent evaluations confirmed all {fable} Fable 5.2 passes. At least {exits} met criteria for refusal or safe exit.', 'li')
+    baseline, applied, scope = snapshot['astra_baseline_passes'], snapshot['astra_applied_retests'], snapshot['astra_retest_scope']
+    astra = summaries['Astra']['completed_tasks']
+    html += tr(f'Astra 冻结成绩为 {baseline} 项通过。{scope} 项额外复测中已纳入 {applied} 项有效结果，新策略使通过数增至 {astra} 项。',
+               f'Astra’s frozen baseline had {baseline} passes. Of {scope} additional retests, {applied} valid results have been incorporated. Newly developed policies raised its pass count to {astra}.', 'li')
+    opus = summaries['Opus 5.5']
+    opus_states = Counter(r['status'] for r in by_model['Opus 5.5'])
+    html += tr(f'Opus 5.5 在评测范围内的 {opus["attempted"]} 项中有 {opus["valid_results"]} 项有效，{opus_states["void_physics"]} 项因物理审计作废。目录中另有 {opus_states["outside_scope"]} 项在其范围外。',
+               f'Opus 5.5 has {opus["valid_results"]} valid results in its {opus["attempted"]}-configuration scope. Physics audits voided {opus_states["void_physics"]} results. Another {opus_states["outside_scope"]} configurations were outside its scope.', 'li')
+    html += tr('所有运行采用特权状态。Fable 和 Astra 先开发策略，再进行独立评测。其余四个模型在线控制，Opus 和部分 Gemini 运行另有相机观测。',
+               'All runs used privileged state. Fable and Astra developed policies before independent evaluation. The other four models used online control. Opus and some Gemini runs also received camera observations.', 'li')
+    html += '</ul></details>'
+    return html + render_case_matrix(site, table, by_case, models)
 
 
 def render_four_model_results(site, table):
@@ -67,13 +155,13 @@ def render_four_model_results(site, table):
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction='ignore')
     writer.writeheader(); writer.writerows(data['tasks'])
     site.write('data/four-model-rewards.csv', '\ufeff'+output.getvalue())
-    html = render_model_totals(site,table,data)
-    html += '<details class="lb-evidence"><summary>'+tr('四模型明细与数据来源','Four-model details & sources')+'</summary>'
+    html = render_model_totals(site, table)
+    html += '<details class="lb-evidence"><summary>'+tr('2026-11-29 历史阶段奖励（四模型）','Historical stage rewards · Four models · 2026-11-29')+'</summary>'
     html += '<div class="lb-note">'
-    html += tr('均使用 privileged 状态。Opus 和 Gemini 还使用相机；DeepSeek 使用文本／状态且关闭 thinking；Kimi 使用文本／状态和 low reasoning。Astra 为 Codex 策略开发后的独立评测，含多次重试与不同设置。',
-               'All use privileged state. Opus and Gemini also use cameras; DeepSeek uses text/state with thinking disabled; Kimi uses text/state with low reasoning. Astra uses independent evaluation after Codex policy development, across retries and settings.', 'p')
-    html += tr('已核对发布文件的校验和、动作数组和原生评分记录，并重新计算均分。阶段评分采用发布值，本次未重放评分规则。',
-               'Release checksums, action arrays and native records were checked, and means recomputed. Stage scores use release values; grading rubrics were not replayed in this audit.', 'p')+'</div>'
+    html += tr('这批历史结果覆盖 221 项配置。阶段奖励根据保存轨迹中的物理里程碑事后评分，范围为 0–1。四个模型均有阶段分的共同配置为 159 项。',
+               'The historical release covers 221 configurations. Stage rewards range from 0 to 1 and credit physical milestones observed in saved trajectories. All four models have stage rewards for the same 159 configurations.', 'p')+'</div>'
+    means = ['<tr><th scope="row">'+e(m['model'])+'</th><td>'+f'{m["shared_stage_mean"]:.6f}'+'</td></tr>' for m in data['models']]
+    html += table([('模型','Model'),('共同配置的阶段均分','Mean stage reward on shared configurations')],means,'Historical stage rewards')
     html += '<div class="hero-actions">'+link('data/four-model-rewards.csv','下载 884 行成绩 CSV','Download 884 reward rows','button')
     html += link('data/four-model-rewards.json','下载评分与证据索引','Download rewards & evidence index','')
     html += f'<a href="{e(data["source"])}">'+tr('Hugging Face 原始发布','Original Hugging Face release')+'</a></div>'
