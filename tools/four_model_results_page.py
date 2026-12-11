@@ -60,6 +60,48 @@ def render_case_matrix(site, table, by_case, models):
             table(titles, rows, '六模型逐项成绩 / Scores by configuration') + '</details>')
 
 
+def render_group_comparison(site, table, by_case):
+    models = ('Fable 5.2', 'Astra')
+    cases = {case for case, entries in by_case.items() if all(entries[m]['status'] == 'valid' for m in models)}
+    safe_exit = {case for case in cases if 'safe-exit' in site.FACETS['records'][case]['task']}
+    by_family = defaultdict(set)
+    for case in cases:
+        by_family[site.RECORDS[case]['family']].add(case)
+
+    passes = {m: {c for c in cases if by_case[c][m]['native_success'] == 'True'} for m in models}
+    labels = [
+        ('安全退出标签 · 原生通过', 'Native passes on safe-exit configurations'),
+        ('其余配置 · 原生通过', 'Native passes on other configurations'),
+        ('各任务族通过率的等权平均', 'Mean pass rate across task families'),
+        ('未通过但获得部分分数', 'Partial credit among failed configurations'),
+    ]
+    values = []
+    for model in models:
+        passed = passes[model]
+        failed = cases - passed
+        partial = sum(float(by_case[case][model]['native_score']) > 0 for case in failed)
+        rates = [len(group & passed) / len(group) for group in by_family.values()]
+        values.append([
+            f'{len(safe_exit & passed)} / {len(safe_exit)}',
+            f'{len(passed - safe_exit)} / {len(cases - safe_exit)}',
+            f'{sum(rates) / len(rates):.2%}' if rates else '—',
+            f'{partial} / {len(failed)}',
+        ])
+    rows = [f'<tr><th scope="row">{site.tr(*label)}</th><td>{fable}</td><td>{astra}</td></tr>'
+            for label, fable, astra in zip(labels, *values)]
+    headers = [('指标', 'Measure')] + [(m, m) for m in models]
+    fable, astra = (passes[m] for m in models)
+    summary = site.tr(
+        f'在两者共同有效的 {len(cases)} 项中，至少一个模型通过了 {len(fable | astra)} 项。两者均通过 {len(fable & astra)} 项，仅 Fable 通过 {len(fable - astra)} 项，仅 Astra 通过 {len(astra - fable)} 项。',
+        f'At least one model passed {len(fable | astra)} of the {len(cases)} configurations with valid results for both. Both passed {len(fable & astra)}, Fable alone passed {len(fable - astra)}, and Astra alone passed {len(astra - fable)}.', 'p')
+    explanation = site.tr(
+        '安全退出按任务目录标签分组，表中统计原生评分器确认的通过。判断场景是否不可行还需要独立核验。',
+        'The safe-exit group uses the task catalog tag and counts native-verifier passes. The accuracy of infeasibility judgments requires independent validation.', 'p', 'class="lb-score-note"')
+    return ('<details id="paired-results" class="lb-evidence"><summary>' +
+            site.tr('Fable 与 Astra 分组对照', 'Fable and Astra by task group') + '</summary>' +
+            summary + table(headers, rows, 'Fable 与 Astra 分组对照 / Fable and Astra by task group') + explanation + '</details>')
+
+
 def render_model_totals(site, table):
     tr, e, link = site.tr, site.e, site.link
     content = site.SOURCE / 'content'
@@ -134,8 +176,18 @@ def render_model_totals(site, table):
                f'Independent evaluations confirmed all {fable} Fable 5.2 passes. At least {exits} met criteria for refusal or safe exit.', 'li')
     baseline, applied, scope = snapshot['astra_baseline_passes'], snapshot['astra_applied_retests'], snapshot['astra_retest_scope']
     astra = summaries['Astra']['completed_tasks']
-    html += tr(f'Astra 冻结成绩为 {baseline} 项通过。{scope} 项额外复测中已纳入 {applied} 项有效结果，新策略使通过数增至 {astra} 项。',
-               f'Astra’s frozen baseline had {baseline} passes. Of {scope} additional retests, {applied} valid results have been incorporated. Newly developed policies raised its pass count to {astra}.', 'li')
+    astra_data = json.loads((content / 'leaderboard.json').read_text(encoding='utf-8'))
+    separate = [r for r in astra_data.get('separate_budget_evaluations', []) if r['valid']]
+    valid_retests = applied + len(separate)
+    html += tr(f'Astra 的 {scope} 项补测中有 {valid_retests} 项获得有效结果。主榜纳入同为 1,800 秒预算的 {applied} 项，原生通过数从冻结表的 {baseline} 项增至 {astra} 项。另有 {scope - valid_retests} 项尚无最终有效复测结果。',
+               f'Of {scope} Astra retests, {valid_retests} produced valid results. The leaderboard includes {applied} with the original 1,800-second budget, bringing native passes from {baseline} to {astra}. The remaining {scope - valid_retests} have no final valid retest.', 'li')
+    by_budget = defaultdict(list)
+    for entry in separate:
+        by_budget[entry['evaluation_budget_s']].append(entry)
+    for seconds, entries in sorted(by_budget.items()):
+        scores = '、'.join(f'{r["case"]} ({r["native_score"]:g})' for r in sorted(entries, key=lambda r: r['case']))
+        html += tr(f'单列的 {seconds:,} 秒预算复测共有 {len(entries)} 项，括号内为原生分。{scores}。',
+                   f'{len(entries)} valid retests used a separate {seconds:,}-second budget. Native scores are shown in parentheses. {scores.replace("、", ", ")}.', 'li')
     opus = summaries['Opus 5.5']
     opus_states = Counter(r['status'] for r in by_model['Opus 5.5'])
     html += tr(f'Opus 5.5 在评测范围内的 {opus["attempted"]} 项中有 {opus["valid_results"]} 项有效，{opus_states["void_physics"]} 项因物理审计作废。目录中另有 {opus_states["outside_scope"]} 项在其范围外。',
@@ -143,7 +195,7 @@ def render_model_totals(site, table):
     html += tr('所有运行采用特权状态。Fable 和 Astra 先开发策略，再进行独立评测。其余四个模型在线控制，Opus 和部分 Gemini 运行另有相机观测。',
                'All runs used privileged state. Fable and Astra developed policies before independent evaluation. The other four models used online control. Opus and some Gemini runs also received camera observations.', 'li')
     html += '</ul></details>'
-    return html + render_case_matrix(site, table, by_case, models)
+    return html + render_group_comparison(site, table, by_case) + render_case_matrix(site, table, by_case, models)
 
 
 def render_four_model_results(site, table):
