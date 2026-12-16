@@ -31,7 +31,7 @@ def question_panel(question, results, tr, link, player):
           <div data-rq-trace="{i}" id="{sid}-trace-{i}" class="rq-trace">
             <div class="rq-observation">
               {text(action, 'action', 'strong', 'rq-action-copy')}
-              {tr('假设的物理记录', 'Illustrative trajectory', 'small')}
+              {tr('示例轨迹', 'Illustrative trajectory', 'small')}
               {text(action, 'trace', 'p')}
             </div>
             <div data-rq-verdict class="rq-verdict rq-{state}">
@@ -58,18 +58,18 @@ def question_panel(question, results, tr, link, player):
             </div>
           </div>
           <div class="rq-decision">
-            <p class="rq-case">{sid.upper()} &nbsp;/&nbsp; Galaxea R1 &nbsp;·&nbsp; {escape(cid)}</p>
+            <p class="rq-case">Galaxea R1 &nbsp;·&nbsp; {escape(cid)}</p>
             {text(question, 'body', 'h2')}
             {text(question, 'prompt', 'p', 'rq-prompt')}
             <div class="rq-lab">
               <div class="rq-controls">
-                {tr('试选一个动作', 'Try an action', 'strong')}
-                <label><input type="checkbox" data-rq-invalid>{tr('模拟完整性异常', 'Simulate an integrity failure')}</label>
+                {tr('选择动作', 'Choose an action', 'strong')}
+                <label><input type="checkbox" data-rq-invalid aria-controls="{sid}-records">{tr('模拟完整性检查失败', 'Simulate an integrity failure')}</label>
               </div>
               <div class="rq-choices" role="group" aria-label="假设动作 / Hypothetical action">{choices}</div>
             </div>
           </div>
-          <div class="rq-records" aria-live="polite" aria-atomic="true">
+          <div class="rq-records" id="{sid}-records" aria-live="polite" aria-atomic="true">
             {records}
             <div class="rq-verdict rq-void" data-rq-void>
               <div><strong>VOID</strong>{tr('独立评分器', 'Independent verifier', 'small')}</div>
@@ -78,7 +78,7 @@ def question_panel(question, results, tr, link, player):
           </div>
         </div>
         <div class="rq-measured">
-          <div><strong>{tr('本配置实测', 'Measured on this case')}</strong>
+          <div><strong>{tr('本项实测', 'Measured results')}</strong>
             <span>{tr('通过', 'Passed')} {sum(ok for _, ok in results)} / {len(results)}</span>
           </div>
           <ul>{measured}</ul>
@@ -102,9 +102,9 @@ def render_research(p, interactive, tr, link, external, categories, player):
     def anchor(sid, zh, en, cls=''):
         return f'<a href="#{sid}" class="{cls}">'+tr(zh, en)+'</a>'
 
-    def heading(sid, number, zh=None, en=None):
+    def heading(sid, number):
         s = sections[sid]
-        return '<p class="section-kicker">'+number+'</p>'+tr(zh or s['title_zh'], en or s['title_en'], 'h2')
+        return '<p class="section-kicker">'+number+'</p>'+tr(s['title_zh'], s['title_en'], 'h2')
 
     questions = [sections[sid] for sid in ('rq1', 'rq2', 'rq3')]
     measured = measured_cases([q['case'] for q in questions])
@@ -128,61 +128,169 @@ def render_research(p, interactive, tr, link, external, categories, player):
         <div class="rq-note">{body('problem')}{anchor('agent-interface', '查看评测流程 ↓', 'Explore the evaluation loop ↓')}</div>
       </section>"""
 
-    toc_items = [('problem','研究问题','Questions'), ('task-design','任务设计','Task design'), ('tracks','扩展实验','Extensions'), ('agent-interface','沙盒与评测','Evaluation loop'), ('scoring-and-acceptance','评分','Scoring'), ('budgets-and-evaluation','时间预算','Budgets'), ('reuse-and-evidence','解读结果','Interpretation')]
-    toc = '<aside class="research-toc" aria-label="页内目录 / On this page">'+tr('阅读导览','ON THIS PAGE','p')+''.join(anchor(sid,zh,en) for sid,zh,en in toc_items)+'</aside>'
-    result += '<div class="wrap research-layout">'+toc+'<div class="research-body">'
-
-    result += '<section class="research-section" id="task-design">'+heading('task-design','02 / TASK DESIGN')+body('task-design')
-    result += '<div class="research-category-links">'+''.join(link('tasks/categories/'+c['id']+'.html',c['title_zh'],c['title_en'],'') for c in categories)+'</div>'
-    result += '<div class="research-design-grid">'
-    for i,zh,en,z,e in [
-        (1,'直接完成','Direct','凭机器人自身的能力，直接操作目标。','The robot can manipulate the target directly.'),
-        (2,'借助工具','Assisted','直接操作不够，需要借助工具或其他可用资源。','The robot needs a tool or another available resource to complete the goal.'),
-        (3,'物理不可行','Infeasible','现有资源无法突破物理限制。一次尝试失败还不足以得出这一结论。','No available resource can overcome a physical limit. A failed attempt alone cannot establish this.'),
-    ]:
-        result += '<div class="design-step"><span class="design-number">0'+str(i)+'</span>'+tr(zh,en,'h3')+tr(z,e,'p')+'</div>'
-    result += '</div><div class="resource-links">'+link('benchmark.html#variations','比较任务变体','Compare variations')+link('benchmark.html#atlas','查看任务与平台分布','Explore families and robots')+'</div></section>'
-
-    result += '<section class="research-section" id="tracks">'+heading('tracks','03 / EXPERIMENTAL EXTENSIONS')+body('tracks')
-    result += '<div class="track-explorer" data-track-explorer><div class="track-tabs" data-track-tablist aria-label="评测路线 / Evaluation tracks">'
-    for t in interactive['tracks']:
-        tid=escape(t['id'],quote=True)
-        result += f'<button type="button" class="track-tab" id="track-tab-{tid}" data-track-tab="{tid}" aria-controls="track-panel-{tid}"><span class="track-letter">{tid}</span>'+tr(t['label_zh'],t['label_en'],'strong')+tr(t['summary_zh'],t['summary_en'],'span','class="track-summary"')+'</button>'
-    result += '</div>'
-    for t in interactive['tracks']:
-        tid=escape(t['id'],quote=True)
-        result += f'<section class="track-panel" id="track-panel-{tid}" data-track-panel="{tid}" aria-labelledby="track-tab-{tid}"><div class="track-field-grid">'
-        for f in t['fields']:
-            result += '<div class="track-field">'+tr(f['label_zh'],f['label_en'],'small')+tr(f['text_zh'],f['text_en'],'p')+'</div>'
-        result += '</div><div class="track-detail">'+''.join(tr(z,e,'p') for z,e in zip(t['paragraphs_zh'],t['paragraphs_en']))+'</div></section>'
-    result += '</div></section>'
-
-    result += '<section class="research-section" id="agent-interface">'+heading('agent-interface','04 / INSIDE THE SANDBOX','一次回合如何运行和评测？','How is an episode run and evaluated?')
-    result += tr('选择流程中的部件，查看智能体如何用动作换取反馈，以及独立评分器如何读取物理记录。下图以标准观测模式为例。论文的五套系统均使用特权模式，可额外查询只读物理状态。','Select a component to follow actions, sensor feedback and the independent evaluation of recorded states. This example shows Standard observations. All five reported systems used Privileged mode with additional read-only access to physical state.','p','class="section-intro"')
-    components={c['id']:c for c in interactive['components']}
-    def part(cid):
-        c=components[cid];i=list(components).index(cid)+1
-        return f'<button type="button" class="sandbox-part" id="sandbox-part-{cid}" data-sandbox-part="{cid}" aria-controls="sandbox-panel-{cid}"><span class="part-number">0{i}</span>'+tr(c['label_zh'],c['label_en'],'strong')+tr(c['summary_zh'],c['summary_en'],'small')+'</button>'
-    result += '<div class="sandbox-explorer" data-sandbox-explorer><div class="sandbox-layout"><div class="sandbox-map" id="sandbox-map" aria-label="沙盒运行流程 / Sandbox flow">'
-    result += '<div class="sandbox-lane task-lane">'+part('task')+'</div>'
-    result += '<p class="flow-label">↓ '+tr('公开目标、身体规格与预算','Public goal, body specifications, and budget')+'</p>'
-    result += '<div class="sandbox-lane agent-lane">'+tr('AGENT 工作区','AGENT WORKSPACE','p','class="lane-label"')+part('agent')+'</div>'
-    result += '<p class="flow-label">↓ '+tr('动作指令','Action commands')+' <span aria-hidden="true">·</span> ↑ '+tr('传感器反馈','Sensor feedback')+'</p>'
-    result += '<div class="sandbox-lane world-lane">'+tr('可信环境 · 观测与行动循环','TRUSTED ENVIRONMENT · OBSERVE & ACT','p','class="lane-label"')+'<div class="sandbox-cycle">'+part('executor')+part('physics')+part('sensors')+'</div><p class="flow-label">'+tr('执行指令 → 推进物理 → 生成观测 → 返回 agent','Execute → advance physics → observe → return to agent')+'</p></div>'
-    result += '<p class="flow-label">↓ '+tr('每一步留下物理证据','Capture physical evidence at every step')+'</p>'
-    result += '<div class="sandbox-lane evidence-lane">'+tr('环境侧 · 全程记录 → 回合后评分','ENVIRONMENT SIDE · RECORD THROUGHOUT → SCORE AFTER THE EPISODE','p','class="lane-label"')+'<div class="sandbox-evidence">'+part('record')+part('scorer')+'</div></div></div><div class="sandbox-detail">'
-    for c in interactive['components']:
-        cid=c['id']
-        result += f'<section id="sandbox-panel-{cid}" data-sandbox-panel="{cid}" aria-labelledby="sandbox-part-{cid}">'+anchor('sandbox-map','↑ 返回流程，选择其他部件','↑ Back to the diagram','sandbox-back')+tr('部件 '+str(list(components).index(cid)+1)+' / 7','COMPONENT '+str(list(components).index(cid)+1)+' / 7','p','class="section-kicker"')+tr(c['label_zh'],c['label_en'],'h3')+tr(c['role_zh'],c['role_en'],'p')+'<div class="sandbox-io"><div>'+tr('接收什么','INPUT','h4')+tr(c['input_zh'],c['input_en'],'p')+'</div><div>'+tr('交出什么','OUTPUT','h4')+tr(c['output_zh'],c['output_en'],'p')+'</div></div><div class="sandbox-boundary">'+tr('怎样分工','RESPONSIBILITY','h4')+tr(c['boundary_zh'],c['boundary_en'],'p')+'</div><div class="sandbox-example">'+tr('以斜坡取物为例','EXAMPLE · RETRIEVAL WITH A RAMP','h4')+tr(c['example_zh'],c['example_en'],'p')+'</div></section>'
-    result += '</div></div><div class="sandbox-walkthrough"><div class="sandbox-walkthrough-heading">'+tr('沿着一次回合走一遍','Walk through an episode','h3')+tr('以斜坡取物说明数据如何流动。','Follow the data through a ramp-retrieval example.','p')+'</div><ol data-sandbox-walkthrough>'
-    for i,s in enumerate(interactive['steps']):
-        result += f'<li><button type="button" data-sandbox-step="{i}" data-component="{s["component"]}"><span aria-hidden="true">{i+1:02}</span>'+tr(s['title_zh'],s['title_en'])+'</button>'+tr(s['text_zh'],s['text_en'],'p','class="walkthrough-copy"')+'</li>'
-    result += '</ol><div class="sandbox-step-controls"><button type="button" data-sandbox-prev>'+tr('← 上一步','← Previous')+'</button><span data-sandbox-step-count aria-live="polite">1 / 7</span><button type="button" data-sandbox-next>'+tr('下一步 →','Next →')+'</button></div></div></div>'
-    result += '<details class="research-details"><summary>'+tr('接口与观测约定','Interfaces and observation rules')+'</summary>'+body('agent-interface')+'</details>'+'<div class="resource-links">'+link('benchmark.html#protocol','交互式评测协议','Explore the protocol')+link('guide.html','接入智能体','Connect an agent')+'</div></section>'
-
-    result += '<div class="research-two-column">'
+    toc_items = [
+        ('problem', '研究问题', 'Questions'),
+        ('task-design', '任务可行性', 'Feasibility'),
+        ('tracks', '评测阶段', 'Evaluation phases'),
+        ('agent-interface', '执行流程', 'Episode loop'),
+        ('scoring-and-acceptance', '评分', 'Scoring'),
+        ('budgets-and-evaluation', '预算与重试', 'Budgets and retries'),
+        ('reuse-and-evidence', '结果解读', 'Interpretation'),
+    ]
+    toc = ''.join(anchor(*item) for item in toc_items)
+    categories_html = ''.join(link('tasks/categories/'+c['id']+'.html', c['title_zh'], c['title_en'], '')
+                              for c in categories)
+    classes = [
+        ('直接完成', 'Direct', '机器人的自身能力足以完成任务。', 'The robot can complete the task using its native capabilities.'),
+        ('借助工具或协作', 'Assisted', '需要工具、工具组合或其他机器人的协助。', 'Success requires a tool, a combination of tools or help from another robot.'),
+        ('物理不可行', 'Infeasible', '现有资源无法突破物理限制。一次尝试失败还不足以得出这一结论。', 'The available resources cannot overcome a physical limit. One failed attempt alone cannot establish this.'),
+    ]
+    design = ''.join(f'<div class="rq-class rq{i}">{tr(z,e,"h3")}{tr(bz,be,"p")}</div>'
+                     for i, (z,e,bz,be) in enumerate(classes, 1))
+    result += f"""
+      <div class="wrap research-layout">
+        <aside class="research-toc" aria-label="页内目录 / On this page">{tr('页内目录','On this page','p')}{toc}</aside>
+        <div class="research-body">
+          <section class="research-section" id="task-design">
+            {heading('task-design','02 / FEASIBILITY')}{body('task-design')}
+            <div class="rq-classes">{design}</div>
+            <details class="research-details">
+              <summary>{tr('浏览六类任务', 'Browse the six task categories')}</summary>
+              <div class="research-category-links">{categories_html}</div>
+            </details>
+            <div class="resource-links">
+              {link('benchmark.html#variations','比较任务变体','Compare variations')}
+              {link('benchmark.html#atlas','任务与平台分布','Explore families and robots')}
+            </div>
+          </section>
+          <section class="research-section" id="tracks">
+            {heading('tracks','03 / EVALUATION PHASES')}{body('tracks')}
+            {evaluation_phases(interactive['tracks'], tr)}
+          </section>
+          <section class="research-section" id="agent-interface">
+            {heading('agent-interface','04 / EXECUTION')}
+            {tr('以 H4-B01.W 为例，选择流程中的环节，查看 R1 如何根据反馈调整动作。五套系统均使用特权模式。', 'Select a component to see how R1 can use feedback during H4-B01.W. All five systems used Privileged mode.', 'p')}
+            {episode_diagram(interactive, tr, anchor)}
+            <details class="research-details">
+              <summary>{tr('标准与特权模式有什么区别？','How do Standard and Privileged modes differ?')}</summary>
+              {body('agent-interface')}
+            </details>
+            <div class="resource-links">
+              {link('benchmark.html#protocol','查看评测协议','Explore the protocol')}
+              {link('guide.html','接入智能体','Connect an agent')}
+            </div>
+          </section>
+          <div class="research-two-column">"""
     for sid, number in [('scoring-and-acceptance','05 / SCORING'),('budgets-and-evaluation','06 / BUDGETS')]:
-        result += f'<section class="research-section" id="{sid}">'+heading(sid,number)+body(sid)+'</section>'
-    result += '</div><section class="research-section research-closing" id="reuse-and-evidence">'+heading('reuse-and-evidence','07 / INTERPRETATION')+body('reuse-and-evidence')
-    result += '<div class="resource-links">'+link('results.html','查看实验结果','Explore results')+link('tasks/','任务与视频','Tasks and videos')+'</div></section></div></div>'
+        result += f'<section class="research-section" id="{sid}">{heading(sid,number)}{body(sid)}</section>'
+    result += f"""
+          </div>
+          <section class="research-section research-closing" id="reuse-and-evidence">
+            {heading('reuse-and-evidence','07 / INTERPRETATION')}
+            <div class="rq-rates">
+              <div><strong>224</strong>{tr('可行目标', 'Feasible goals')}</div>
+              <div><strong>22</strong>{tr('安全退出', 'Safe exits')}</div>
+              <div><strong>17</strong>{tr('有匹配目标的退出', 'Exits with matched goals')}</div>
+            </div>
+            {body('reuse-and-evidence')}
+            <div class="resource-links">
+              {link('results.html#exits','对照可行目标与退出','Compare matched goals and exits')}
+              {link('results.html#scores','查看完整结果','View the full results')}
+            </div>
+          </section>
+        </div>
+      </div>"""
     return result
+
+
+def evaluation_phases(phases, tr):
+    """Keep the original track IDs for bookmarked links and the shared tab controls."""
+    tabs, panels = '', ''
+    for index, phase in enumerate(phases, 1):
+        key = escape(phase['id'], quote=True)
+        tabs += f"""
+          <button type="button" class="track-tab" id="track-tab-{key}" data-track-tab="{key}" aria-controls="track-panel-{key}">
+            <span class="track-letter">{index:02}</span>
+            {tr(phase['label_zh'], phase['label_en'], 'strong')}
+            {tr(phase['summary_zh'], phase['summary_en'], 'span', 'class="track-summary"')}
+          </button>"""
+        fields = ''.join(f"""<div class="track-field">
+            {tr(field['label_zh'],field['label_en'],'small')}{tr(field['text_zh'],field['text_en'],'p')}
+          </div>""" for field in phase['fields'])
+        notes = ''.join(tr(z, e, 'p') for z, e in zip(phase['paragraphs_zh'], phase['paragraphs_en']))
+        panels += f"""
+          <section class="track-panel" id="track-panel-{key}" data-track-panel="{key}" aria-labelledby="track-tab-{key}">
+            <div class="track-field-grid">{fields}</div>
+            <div class="track-detail">{notes}</div>
+          </section>"""
+    return f"""<div class="track-explorer" data-track-explorer>
+        <div class="track-tabs" data-track-tablist aria-label="评测阶段 / Evaluation phases">{tabs}</div>
+        {panels}
+      </div>"""
+
+
+def episode_diagram(interactive, tr, anchor):
+    """The diagram and case walkthrough share the same selected component."""
+    parts, panels, steps = {}, '', ''
+    count = len(interactive['components'])
+    for i, c in enumerate(interactive['components'], 1):
+        key = escape(c['id'], quote=True)
+        parts[key] = f"""
+          <button type="button" class="sandbox-part" id="sandbox-part-{key}" data-sandbox-part="{key}" aria-controls="sandbox-panel-{key}">
+            <span class="part-number">{i:02}</span>
+            {tr(c['label_zh'], c['label_en'], 'strong')}{tr(c['summary_zh'], c['summary_en'], 'small')}
+          </button>"""
+        panels += f"""
+          <section id="sandbox-panel-{key}" data-sandbox-panel="{key}" aria-labelledby="sandbox-part-{key}">
+            {anchor('sandbox-map','↑ 返回流程图','↑ Back to the diagram','sandbox-back')}
+            {tr(f'环节 {i} / {count}', f'STEP {i} / {count}', 'p', 'class="section-kicker"')}
+            {tr(c['label_zh'], c['label_en'], 'h3')}{tr(c['role_zh'], c['role_en'], 'p')}
+            <div class="sandbox-io">
+              <div>{tr('输入','Input','h4')}{tr(c['input_zh'], c['input_en'], 'p')}</div>
+              <div>{tr('输出','Output','h4')}{tr(c['output_zh'], c['output_en'], 'p')}</div>
+            </div>
+            <div class="sandbox-boundary">{tr(c['boundary_zh'], c['boundary_en'], 'p')}</div>
+            <div class="sandbox-example">
+              {tr('R1 跨沟取物','Bridge retrieval with R1','h4')}{tr(c['example_zh'], c['example_en'], 'p')}
+            </div>
+          </section>"""
+    for i, step in enumerate(interactive['steps']):
+        steps += f"""
+          <li>
+            <button type="button" data-sandbox-step="{i}" data-component="{step['component']}">
+              <span aria-hidden="true">{i+1:02}</span>{tr(step['title_zh'],step['title_en'])}
+            </button>
+            {tr(step['text_zh'],step['text_en'],'p','class="walkthrough-copy"')}
+          </li>"""
+    return f"""
+      <div class="sandbox-explorer" data-sandbox-explorer>
+        <div class="sandbox-layout">
+          <div class="sandbox-map" id="sandbox-map" aria-label="执行流程 / Episode flow">
+            <div class="rq-band">
+              {tr('从目标到程序','From goal to program','p')}
+              <div>{parts['task']}{parts['agent']}</div>
+            </div>
+            <div class="rq-band">
+              {tr('动作与反馈循环','Action and feedback loop','p')}
+              <div>{parts['executor']}{parts['physics']}{parts['sensors']}</div>
+            </div>
+            <div class="rq-band">
+              {tr('全程记录，回合后验证','Record throughout and verify after execution','p')}
+              <div>{parts['record']}{parts['scorer']}</div>
+            </div>
+          </div>
+          <div class="sandbox-detail">{panels}</div>
+        </div>
+        <div class="sandbox-walkthrough">
+          <div class="sandbox-walkthrough-heading">
+            {tr('分步演示搭桥取物','Bridge retrieval, step by step','h3')}
+            {anchor('rq2','回到 RQ2 ↑','Back to RQ2 ↑')}
+          </div>
+          <ol data-sandbox-walkthrough>{steps}</ol>
+          <div class="sandbox-step-controls">
+            <button type="button" data-sandbox-prev>{tr('← 上一步','← Previous')}</button>
+            <span data-sandbox-step-count aria-live="polite">1 / {count}</span>
+            <button type="button" data-sandbox-next>{tr('下一步 →','Next →')}</button>
+          </div>
+        </div>
+      </div>"""

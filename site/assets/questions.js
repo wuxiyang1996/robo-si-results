@@ -70,8 +70,29 @@
   });
 
   function readHash() {
-    const index = tabs.findIndex(tab => '#' + tab.id === location.hash);
-    if (index !== -1) activate(index);
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) return;
+    const question = target.closest('[data-rq-tab], [data-rq-panel]');
+    if (question) {
+      const index = Math.max(tabs.indexOf(question), panels.indexOf(question));
+      if (index === -1) return;
+      activate(index);
+      if (target.matches('[data-rq-trace]')) {
+        question.querySelector('[aria-controls="' + target.id + '"]')?.click();
+      }
+    } else if (target.matches('[data-track-panel], [data-track-tab]')) {
+      const tab = document.getElementById(target.getAttribute('aria-labelledby')) || target;
+      tab.click();
+    } else if (target.matches('[data-sandbox-panel], [data-sandbox-part]')) {
+      const part = document.getElementById(target.getAttribute('aria-labelledby')) || target;
+      part.click();
+    } else {
+      return;
+    }
+    // A linked panel may have been hidden when the browser first resolved the fragment.
+    if (target.matches('[data-rq-panel], [data-rq-trace], [data-track-panel], [data-sandbox-panel]')) {
+      target.scrollIntoView({block: 'start', behavior: 'instant'});
+    }
   }
 
   explorer.classList.add('rq-enhanced');

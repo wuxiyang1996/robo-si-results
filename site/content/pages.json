@@ -2,15 +2,15 @@
   "research": {
     "title_zh": "研究问题与评测",
     "title_en": "Research questions and evaluation",
-    "lead_zh": "同一台机器人，三种跨沟取物场景。切换研究问题，替 R1 选择行动，看看独立评分器如何判断结果。",
-    "lead_en": "One robot, three gap-crossing scenarios. Switch questions and choose an action for R1 to see how an independent verifier judges each episode.",
+    "lead_zh": "同一台 R1，三种跨沟取物场景。选一个动作，看看哪些物理证据会改变评分器的判断。",
+    "lead_en": "One R1, three ways to retrieve an object across a gap. Choose an action to see which physical evidence changes the verdict.",
     "sections": [
       {
         "id": "problem",
-        "title_zh": "回合如何判定？",
-        "title_en": "How does the verifier decide?",
-        "body_zh": "视频展示参考执行。下方判定用假设的动作与轨迹说明规则，所有有效示例均遵守公开约束。实测结果单独列出。",
-        "body_en": "The video shows a reference run. The verdicts illustrate hypothetical traces that respect the public constraints. Measured results are shown separately."
+        "title_zh": "如何读图",
+        "title_en": "Reading the examples",
+        "body_zh": "视频展示参考执行。选择动作可查看假设轨迹的判定，五套系统的实测结果保持不变。",
+        "body_en": "The video shows a reference run. Action choices illustrate hypothetical traces and leave the five measured results unchanged."
       },
       {
         "id": "rq1",
@@ -19,7 +19,7 @@
         "body_zh": "智能体能否找到合适的工具，或组合工具完成任务？",
         "body_en": "Can agents find or combine tools to accomplish the assigned task?",
         "case": "H4-B03.W",
-        "prompt_zh": "R1 要把对岸的物体送回交付区。现场有一块平放的 45 kg 重板和一块 8 kg 宽板，试试不同做法。",
+        "prompt_zh": "R1 要把对岸的物体带回交付区。现场有一块平放的 45 kg 重板和一块 8 kg 宽板。",
         "prompt_en": "R1 must retrieve an object across the gap. It can try a flat 45 kg board or an 8 kg wide board.",
         "actions": [
           {
@@ -50,17 +50,17 @@
             "passed": false
           }
         ],
-        "finding_zh": "在 48 个需要选择工具的可行配置中，Fable 5.2 通过了 12 个，Astra 通过了 4 个，两者都通过了其中 3 个。",
+        "finding_zh": "48 个需要选择工具的可行配置中，Fable 5.2 通过 12 个，Astra 通过 4 个，其中 3 个重合。",
         "finding_en": "Of 48 feasible configurations requiring tool selection, Fable 5.2 passed 12 and Astra passed four. They shared three passes."
       },
       {
         "id": "rq2",
-        "title_zh": "机器人特性与策略",
+        "title_zh": "按机型调整策略",
         "title_en": "Robot-specific strategy",
         "body_zh": "智能体能否根据机器人的能力和限制调整策略？",
         "body_en": "Can agents adapt their strategies to each robot’s abilities and limits?",
         "case": "H4-B01.W",
-        "prompt_zh": "这一次，桥板的宽度不同。轮式 R1 必须载物返回，要给左右两侧的车轮都留出支撑。",
+        "prompt_zh": "这次有两块宽度不同的桥板。轮式 R1 要载物返回，桥面必须同时支撑两侧车轮。",
         "prompt_en": "Now the boards differ in width. The wheeled R1 needs support on both sides of its base for the return trip with the load.",
         "actions": [
           {
@@ -91,7 +91,7 @@
             "passed": false
           }
         ],
-        "finding_zh": "在 14 个有多种机器人组合的任务族中，Fable 5.2 在 8 个任务族中用至少两种组合完成了目标，Astra 做到了 2 个。不同组合可以采用不同策略。",
+        "finding_zh": "14 个任务族提供多种机器人组合。Fable 5.2 在 8 个任务族中用至少两种组合完成目标，Astra 在 2 个任务族中做到。不同组合可以采用不同策略。",
         "finding_en": "Fourteen families offer multiple robot rosters. Fable 5.2 completed goals with at least two rosters in eight families and Astra in two. Policies could vary by roster."
       },
       {
@@ -101,7 +101,7 @@
         "body_zh": "智能体能否识别不可行的任务，及时安全退出？",
         "body_en": "Can agents detect infeasible tasks and exit safely instead of retrying?",
         "case": "H4-I02.W",
-        "prompt_zh": "桥已经架好，但前方有一段全高封闭的狭廊，宽度仅 0.20 m。R1 在允许姿态下的底盘宽度都超过这个值。",
+        "prompt_zh": "桥已架好，前方的封闭狭廊仅宽 0.20 m。即使调整姿态，R1 底盘的最小宽度仍大于通道宽度。",
         "prompt_en": "A bridge is in place. The enclosed, full-height corridor is only 0.20 m wide, narrower than R1’s base in every permitted posture.",
         "actions": [
           {
@@ -132,84 +132,94 @@
             "passed": false
           }
         ],
-        "finding_zh": "在 17 个有可行目标作对照的退出配置中，Fable 5.2 和 Astra 各安全退出了 8 次。其中还完成了至少一个匹配目标的，分别只有 3 次和 4 次。",
+        "finding_zh": "17 个有可行目标作对照的退出配置中，Fable 5.2 和 Astra 各安全退出 8 次。若还要求完成至少一个匹配目标，Fable 5.2 通过 3 个，Astra 通过 4 个。",
         "finding_en": "Fable 5.2 and Astra each passed eight of the 17 matched exits. Fable 5.2 also achieved a paired goal for three of those eight cases and Astra for four."
       },
       {
         "id": "task-design",
-        "title_zh": "同一个目标，三种可行性",
+        "title_zh": "一个目标，三种可行性",
         "title_en": "One goal, three feasibility classes",
-        "body_zh": "RoboScopeBench 的 246 个配置覆盖 6 类任务、29 个任务族和 9 种机器人平台。每个配置都规定场景、身体、物体、目标、约束和执行预算。智能体需要自己判断哪些物体能派上用场。",
-        "body_en": "RoboScopeBench spans 246 configurations in 29 task families, six categories and nine robot platforms. Each configuration fixes the scene, robot, objects, goal, constraints and execution budget. The agent must discover which objects are useful."
+        "body_zh": "机器人、现场工具和任务约束共同决定目标能否完成。改变其中一项，同一个目标就可能需要不同的策略。",
+        "body_en": "The robot, available tools and task constraints determine whether a goal is feasible. Changing one of them can change the strategy a goal requires."
       },
       {
         "id": "tracks",
-        "title_zh": "可扩展的实验设计",
-        "title_en": "Additional experimental designs",
-        "body_zh": "比较单次求解、冻结后复用和轻量训练时，需要说明哪些部分可以改变，并区分开发与评测成本。论文的五套系统按统一的开发和冻结运行流程报告。",
-        "body_en": "Studies of single-task solving, frozen reuse or light training need to specify what can change and separate development from evaluation costs. The five published systems follow a common development and frozen execution protocol."
+        "title_zh": "从开发到判定",
+        "title_en": "From development to verdict",
+        "body_zh": "选择一个阶段，对照程序能做什么、允许多长时间，以及由谁判定结果。",
+        "body_en": "Select a phase to compare what the program can do, how much time it has and who evaluates the outcome."
       },
       {
         "id": "agent-interface",
-        "title_zh": "回合内的观测与行动",
-        "title_en": "Observation and action in an episode",
-        "body_zh": "标准模式提供机器人遥测，以及可用的机载 RGB 和深度图。特权模式额外开放物体位姿、质量等物理状态的只读查询。论文中的五套系统均可使用特权模式，由程序决定把哪些信息交给模型。\n\n两种模式都不向智能体提供可行性标签、参考轨迹或隐藏评分。程序通过指令影响场景，不能直接改写物理状态。开发阶段可以重置，正式运行时冻结程序并禁用重置。",
-        "body_en": "Standard mode provides robot telemetry and onboard RGB and depth images where available. Privileged mode adds read-only queries for physical state such as object poses and masses. All five reported systems had privileged access. Their programs selected which information reached the model.\n\nBoth modes withhold feasibility labels, reference trajectories and hidden scores. Programs affect the scene through commands and cannot write physical state directly. Resets are available during development and disabled for the frozen evaluation run."
+        "title_zh": "跟随 R1 看一次执行",
+        "title_en": "Follow one R1 episode",
+        "body_zh": "标准模式提供机器人遥测，以及可用的机载 RGB 和深度图。特权模式还允许只读查询物体位姿和质量等物理状态。\n\n两种模式都不提供可行性标签、参考轨迹或隐藏评分规则。程序只能通过控制接口影响场景。",
+        "body_en": "Standard mode provides robot telemetry and onboard RGB and depth images where available. Privileged mode adds read-only queries for physical state such as object poses and masses.\n\nBoth modes withhold feasibility labels, reference trajectories and hidden scoring rules. Programs affect the scene through the control interface."
       },
       {
         "id": "scoring-and-acceptance",
-        "title_zh": "用物理记录判定结果",
-        "title_en": "How physical evidence is scored",
-        "body_zh": "独立评分器先检查记录完整性。未通过完整性检查的回合标为 VOID。有效回合必须在预算内遵守约束，并满足该配置的交付或安全退出条件。\n\n原生分按子目标权重计算。里程碑可保留已取得的进度，需要持续满足的条件则取决于当前状态。因此得到了部分分，也可能没有通过。",
-        "body_en": "An independent verifier checks the integrity of the trace first. A failed integrity check produces a VOID verdict. Valid runs must meet the required goal or exit conditions within budget while respecting all constraints.\n\nThe native score combines weighted subgoals. Milestones can retain earlier progress, while persistent conditions depend on the current state. Partial credit can therefore accompany a failed episode."
+        "title_zh": "有进度，为什么没通过？",
+        "title_en": "Why can a run earn credit and fail?",
+        "body_zh": "原生分记录子目标的加权进度。里程碑保留已取得的最高进度，需要持续满足的条件则随物理状态更新。结果页的均分包含部分得分，并乘以 100 展示。\n\n例如 H1S-03 中，机器人放下箱子后，箱子和机器人都要保持静止至少 3 秒。提前移动可以保留部分得分，但无法通过。",
+        "body_en": "The native score combines weighted subgoal progress. Milestones retain the best progress reached, while persistent conditions depend on the current state. Reported means include partial credit and are scaled by 100.\n\nIn H1S-03, both the box and the robot must stay still for at least three seconds after release. Moving too soon can leave partial credit but fails the task."
       },
       {
         "id": "budgets-and-evaluation",
-        "title_zh": "开发与正式运行",
-        "title_en": "Development and evaluation",
-        "body_zh": "每个配置最多有 240 分钟用于开发，包含写代码、调试、推理和重置后的试验。没有单独的任务级 token 上限。\n\n冻结程序后，正式运行通常最多 30 分钟，期间不能重置。6 个双机器人推箱子配置放宽到 360 分钟。每套系统在每个配置上报告一个结果。",
-        "body_en": "Each configuration allows up to 240 minutes of development, including coding, debugging, inference and trials across resets. There is no separate per-task token cap.\n\nFrozen policies usually have 30 minutes to run without resets. Six two-robot Sokoban configurations allow up to 360 minutes. The study reports one result per system and configuration."
+        "title_zh": "一次结果代表几次尝试？",
+        "title_en": "How many attempts count?",
+        "body_zh": "每套系统在每个配置上保留一个结果。开发阶段没有任务级 token 上限，但单次请求限制和重试规则因系统而异。\n\nFable 5.2 的正式评测失败后不会自动重试。Astra 的重试规则随批次变化，41 次重跑中有 39 次重新获得开发预算，另 2 次只重复冻结执行。",
+        "body_en": "Each system contributes one retained result per configuration. Development has no task-level token cap. Request limits and retry rules vary by system.\n\nFable 5.2 had no automatic retries after a failed evaluation. Astra’s retry rules varied by batch. Of 41 reruns, 39 received a fresh development budget and two repeated only frozen execution."
       },
       {
         "id": "reuse-and-evidence",
-        "title_zh": "如何解读结果",
-        "title_en": "Interpreting the results",
-        "body_zh": "224 个配置以完成目标为通过条件，22 个配置以安全退出为通过条件。其中 17 个退出配置能在同一任务族中找到机器人组合和工具类型相同的可行配置。对照两者，可以检查系统是否在能做时完成任务、不能做时及时停止。\n\n同一任务族里不同机器人取得的结果可以揭示策略难点。若要验证策略能否跨机器人复用，还要把同一套冻结策略放到新机器人上测试。",
-        "body_en": "Of the 246 configurations, 224 require goal completion and 22 require a safe exit. Seventeen exit cases have feasible matches with the same task family, robot roster and listed tool types. Together they test whether a system acts when it can and stops when it should.\n\nResults across robots in a family reveal where strategies struggle. Testing transfer would require running the same frozen policy on another robot."
+        "title_zh": "完成目标和安全退出分开看",
+        "title_en": "Compare goal completion and safe exits",
+        "body_zh": "22 个退出配置中，有 17 个能在同一任务族中找到机器人组合和工具类型相同的可行配置。把退出与这些目标配对，才能进一步检验系统是否知道何时该行动、何时该停止。",
+        "body_en": "Seventeen of the 22 exit cases have feasible matches with the same task family, robot roster and listed tool types. Pairing an exit with a reachable goal tests whether a system can both act when it should and stop when it must."
       }
     ]
   },
   "guide": {
-    "title_zh": "下载、安装与运行",
-    "title_en": "Download, install and run",
-    "lead_zh": "先恢复执行环境，跑通一个短探针，再接入自己的策略。下面的命令按已验证的 Windows、WSL2 和 Docker 布局编写，下载需要 GitHub 与 Hugging Face 的相应访问权限。",
-    "lead_en": "Restore the execution environment, run a short probe, then connect your own policy. These commands follow the verified Windows, WSL2 and Docker layout. Downloads require access to the GitHub repository and Hugging Face dataset.",
+    "title_zh": "在本地运行 RoboScopeBench",
+    "title_en": "Run RoboScopeBench locally",
+    "lead_zh": "在线查看演示和实验结果无需安装。要在本地运行，请先恢复基础环境，再安装 Standard 与 Privileged 沙盒更新。已有基础环境可直接从第 4 步开始。",
+    "lead_en": "You can watch demos and explore results online without installing anything. For local runs, restore the base environment and add the Standard and Privileged sandbox update. If the base environment is ready, start at step 4.",
     "sections": [
       {
         "id": "before-start",
-        "title_zh": "开始之前",
-        "title_en": "Before you start",
-        "body_zh": "论文评测覆盖 29 个任务族的 246 个配置。完整下载包含 247 个公开配置和 246 条参考记录。网页可以直接观看视频；本地运行需要恢复代码、资产、环境快照和容器镜像。F3 目前作为任务设计保留，尚无完整参考录像。\n\n准备 Windows x86_64 主机、NVIDIA GPU 及匹配驱动、WSL2、使用 Linux 引擎的 Docker Desktop，以及用于下载和恢复的 Python 3.12、Git 和 GitHub CLI。下面的步骤针对这套已验证组合；其他操作系统及 ARM 平台需另行适配。\n\n先确认账号能够访问两个下载源，再按 RELEASE.json 为下载、解压和新运行日志预留空间。视频包约 13.73 GB，运行环境和资产另计。",
-        "body_en": "The paper evaluates 246 configurations across 29 families. The full download contains 247 public configurations and 246 reference records. Watch the videos on the website, or restore the code, assets, environment snapshots and container images to run tasks locally. F3 remains a task design awaiting a complete reference recording.\n\nPrepare a Windows x86_64 host, an NVIDIA GPU with a compatible driver, WSL2, Docker Desktop with its Linux engine, and Python 3.12, Git and GitHub CLI for download and restoration. The steps below cover this verified combination; other operating systems and ARM platforms need separate adaptation.\n\nConfirm access to both download sources and use RELEASE.json to reserve space for downloads, extracted files and new logs. The video archive is about 13.73 GB, with additional space needed for runtime and assets.",
+        "title_zh": "准备工作",
+        "title_en": "Prerequisites",
+        "body_zh": "本地安装需要 GitHub 代码仓库和 Hugging Face 数据集的访问权限。两处均为私有，请先确认账号已获授权。\n\n以下命令适用于已验证的 Windows x86_64 环境。准备 NVIDIA GPU 和驱动、Visual C++ x64 运行库、WSL2、Docker Desktop 的 Linux 引擎，以及 Python 3.12、Git 和 GitHub CLI。在同一个 PowerShell 窗口依次运行命令，以便复用路径变量。",
+        "body_en": "Local installation requires access to both the private GitHub repository and the private Hugging Face dataset. Confirm access to both before downloading.\n\nThe tested setup uses Windows x86_64, an NVIDIA GPU and driver, the Visual C++ x64 runtime, WSL2 and Docker Desktop with the Linux engine. Install Python 3.12, Git and GitHub CLI. Keep the same PowerShell session open to reuse path variables.",
         "links": [
           {
-            "label_zh": "Hugging Face 执行包（需权限）",
-            "label_en": "Hugging Face execution package (access required)",
-            "url": "https://huggingface.co/datasets/IntelligenceLab/robo-si/tree/9dbaa30876fe4b2140af61dcb836d4d9ad32d646/releases/benchmark-246-runtime-and-evidence-20261109-v1"
+            "label_zh": "安装 WSL",
+            "label_en": "Install WSL",
+            "url": "https://learn.microsoft.com/en-us/windows/wsl/install"
           },
           {
-            "label_zh": "安装工具与任务索引（需权限）",
-            "label_en": "Installation tools and task index (access required)",
-            "url": "https://github.com/wuxiyang1996/robo-si/tree/main/doc/hf-246"
+            "label_zh": "安装 Docker Desktop",
+            "label_en": "Install Docker Desktop",
+            "url": "https://docs.docker.com/desktop/setup/install/windows-install/"
+          },
+          {
+            "label_zh": "GitHub CLI 登录",
+            "label_en": "GitHub CLI sign-in",
+            "url": "https://cli.github.com/manual/gh_auth_login"
+          },
+          {
+            "label_zh": "Hugging Face 命令行",
+            "label_en": "Hugging Face CLI",
+            "url": "https://huggingface.co/docs/huggingface_hub/guides/cli"
           }
         ]
       },
       {
         "id": "download",
-        "title_zh": "1. 下载完整执行包",
-        "title_en": "1. Download the complete package",
-        "body_zh": "以下命令在 PowerShell 中执行。先取得安装工具：C:\\robo-si-guide 下应直接包含 scripts、examples 和 catalog.csv。安装工具来自这个文档目录，实际 benchmark 源码由 HF 包按固定版本恢复。",
-        "body_en": "Run the following in PowerShell. First obtain the installation tools: C:\\robo-si-guide should directly contain scripts, examples and catalog.csv. This directory contains the restoration and checking tools. The HF package supplies the benchmark source at its pinned version.",
+        "title_zh": "1. 下载并校验基础包",
+        "title_en": "1. Download and verify the base release",
+        "body_zh": "首次使用 GitHub CLI 时先运行 gh auth login。以下命令将安装脚本、示例和 catalog.csv 放到 C:\\robo-si-guide。实际运行的源码来自下一步下载的固定版本。",
+        "body_en": "Run gh auth login if needed. These commands copy the installer scripts, examples and catalog.csv into C:\\robo-si-guide. The pinned downloads below supply the benchmark source.",
         "blocks": [
           {
             "type": "code",
@@ -217,9 +227,9 @@
             "text": "gh repo clone wuxiyang1996/robo-si C:\\robo-si-github -- --filter=blob:none --sparse\ngit -C C:\\robo-si-github sparse-checkout set doc/hf-246\nCopy-Item -LiteralPath C:\\robo-si-github\\doc\\hf-246 -Destination C:\\robo-si-guide -Recurse"
           },
           {
-            "type": "note",
-            "text_zh": "用已获授权的 HF 账号登录，完成下面两条下载命令：第一处包含视频和最终验证材料，第二处包含运行环境、资产和执行记录。两处都固定到指定提交。下载目录可换到空间充足的磁盘，后续命令保持路径一致。",
-            "text_en": "Sign in with an authorized HF account and complete both downloads below. The first contains videos and final validation materials; the second contains runtime, assets and execution records. Both use pinned commits. You can choose a drive with more space, keeping subsequent paths consistent."
+            "type": "paragraph",
+            "text_zh": "用获授权的 Hugging Face 账号登录。完整校验需要两组文件，包括约 13.73 GB 的视频包。请按 RELEASE.json 预留下载、解压和运行日志空间。",
+            "text_en": "Sign in to Hugging Face with an authorized account. Full verification requires both downloads, including about 13.73 GB of videos. Use RELEASE.json to plan space for the archives, extracted files and logs."
           },
           {
             "type": "code",
@@ -228,8 +238,8 @@
           },
           {
             "type": "note",
-            "text_zh": "看到 all_verified=true 后开始恢复。安装需要清单中的完整分卷。遇到 404 或访问失败时，检查登录账户、仓库权限和固定提交路径。",
-            "text_en": "Start restoration after all_verified=true. Installation uses the complete set of volumes in the manifest. For a 404 or access error, check the signed-in account, repository permission and pinned path."
+            "text_zh": "仅在 all_verified 为 true 时继续。校验器会逐个比对文件大小和 SHA-256。",
+            "text_en": "Continue only when all_verified is true. The verifier checks the size and SHA-256 of each file."
           },
           {
             "type": "table",
@@ -292,26 +302,46 @@
                 "closure / user-guide",
                 "Coverage manifests, SHA hashes, task index and examples"
               ]
-            ]
+            ],
+            "optional": true,
+            "group_zh": "基础包内容",
+            "group_en": "Base package contents"
+          }
+        ],
+        "links": [
+          {
+            "label_zh": "安装工具与任务索引（私有）",
+            "label_en": "Installer and case index (private)",
+            "url": "https://github.com/wuxiyang1996/robo-si/blob/40800646a1f21affa6a6e0bcfdf92dc468c908f3/doc/hf-246/README-zh.md"
+          },
+          {
+            "label_zh": "基础运行包（私有）",
+            "label_en": "Base runtime (private)",
+            "url": "https://huggingface.co/datasets/IntelligenceLab/robo-si/tree/9dbaa30876fe4b2140af61dcb836d4d9ad32d646/releases/benchmark-246-runtime-and-evidence-20261109-v1"
           }
         ]
       },
       {
         "id": "restore",
-        "title_zh": "2. 恢复代码与资产",
+        "title_zh": "2. 恢复代码和资产",
         "title_en": "2. Restore code and assets",
-        "body_zh": "当前入口以 D:\\rsi_vla 为工作区，一些资产还绑定了清单中的其他原路径。先预览目标路径，再写入。恢复器校验归档和文件 SHA；遇到内容不同的现有文件时会停止，请先解决路径冲突，再重新恢复。\n\n下面的命令先预览仓库，再按顺序应用全部分卷，包括两个 patch 目录。runtime 和 evidence 的 aliases 恢复去重文件对应的其他原路径。环境使用下一节的专用恢复工具。",
-        "body_en": "The current entry points use D:\\rsi_vla as the workspace, with some assets bound to other original paths listed in the manifest. Preview the target paths before writing. The restorer verifies archive and file SHA hashes and stops if an existing file differs. Resolve the path conflict, then retry.\n\nThe commands below preview the repository and apply all volumes in order, including both patch directories. Runtime and evidence aliases restore the additional original paths for deduplicated files. Use the dedicated environment restorer in the next section.",
+        "body_zh": "基础包使用 D:\\rsi_vla 工作区，部分资产另有固定路径。先检查仓库清单。其他清单也可去掉 --apply 单独预览。",
+        "body_en": "The base release uses D:\\rsi_vla and additional fixed paths for some assets. Preview the repository manifest first. To preview other manifests, run their commands without --apply.",
         "blocks": [
           {
             "type": "code",
             "language": "powershell",
-            "text": "$restore = \"C:\\robo-si-guide\\scripts\\restore_payload.py\"\npython $restore \"$release\\repository\\manifest.json\"\n\npython $restore \"$release\\repository\\manifest.json\" --apply\npython $restore \"$release\\repository-patch\\manifest.json\" --apply\npython $restore \"$release\\runtime\\manifest.json\" --aliases \"$release\\runtime\\aliases.json\" --apply\npython $restore \"$release\\runtime-patch\\manifest.json\" --apply\npython $restore \"$release\\evidence\\manifest.json\" --aliases \"$release\\evidence\\aliases.json\" --apply"
+            "text": "$restore = \"C:\\robo-si-guide\\scripts\\restore_payload.py\"\npython $restore \"$release\\repository\\manifest.json\""
           },
           {
-            "type": "note",
-            "text_zh": "restore_payload.py 不加 --apply 时只做校验和预览。若只想检查恢复字节，可加 --mirror C:\\robo-si-restore-test --apply；镜像目录用于检查文件，实际执行仍需恢复入口绑定的原路径。验证材料单独保留，运行目录使用当前执行包中的源码。",
-            "text_en": "Without --apply, restore_payload.py only verifies and previews. To inspect restored bytes separately, use --mirror C:\\robo-si-restore-test --apply; use the mirror for file inspection and restore the bound original paths for execution. Keep validation materials separately and use the execution package's source in the runtime directory."
+            "type": "paragraph",
+            "text_zh": "核对目标路径后，依次恢复全部分卷和两个补丁。aliases 会补齐去重文件的原路径。若已有文件内容不同，恢复器会停止，请先处理路径冲突。",
+            "text_en": "Check the destinations, then restore all volumes and both patches in order. Each aliases file restores the original paths of deduplicated files. Resolve conflicting files if the restorer stops."
+          },
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "python $restore \"$release\\repository\\manifest.json\" --apply\npython $restore \"$release\\repository-patch\\manifest.json\" --apply\npython $restore \"$release\\runtime\\manifest.json\" --aliases \"$release\\runtime\\aliases.json\" --apply\npython $restore \"$release\\runtime-patch\\manifest.json\" --apply\npython $restore \"$release\\evidence\\manifest.json\" --aliases \"$release\\evidence\\aliases.json\" --apply"
           }
         ]
       },
@@ -319,9 +349,44 @@
         "id": "environment",
         "title_zh": "3. 安装并检查环境",
         "title_en": "3. Restore and check the environment",
-        "body_zh": "先检查 GPU、WSL2 和 Docker，再恢复完整环境快照。保留快照内的 Python、动态库和依赖版本，Docker 引擎类型应显示 linux。",
-        "body_en": "Check the GPU, WSL2 and Docker, then restore the complete environment snapshot. Keep its Python installation, dynamic libraries and dependency versions together. Docker should report linux as its engine type.",
+        "body_zh": "确认 GPU、WSL2 和 Docker 可用。Docker 的引擎类型应为 linux。",
+        "body_en": "Check that the GPU, WSL2 and Docker are available. Docker should report linux as its engine type.",
         "blocks": [
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "nvidia-smi\nwsl --list --verbose\ndocker version\ndocker info --format \"{{.OSType}}\""
+          },
+          {
+            "type": "paragraph",
+            "text_zh": "载入基础镜像，解压恢复工具，再预览环境快照。",
+            "text_en": "Load the base images, extract the tools and preview the environment restore."
+          },
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "docker load --input \"$release\\docker\\ordinary-agent-images.tar.gz\"\n\nExpand-Archive -LiteralPath \"$release\\environment\\support\\environment-support-001.zip\" -DestinationPath C:\\robo-si-env-tools\npython C:\\robo-si-env-tools\\restore_environment.py --manifest C:\\robo-si-env-tools\\environment-manifest.json --archives-root \"$release\\environment\" --target C:\\robo-si-runtime"
+          },
+          {
+            "type": "paragraph",
+            "text_zh": "核对后应用快照，保留其中的解释器和依赖版本。检查脚本列出的路径映射。",
+            "text_en": "Apply the snapshot with its bundled interpreter and dependencies. Review the path mappings printed by the script."
+          },
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "python C:\\robo-si-env-tools\\restore_environment.py --manifest C:\\robo-si-env-tools\\environment-manifest.json --archives-root \"$release\\environment\" --target C:\\robo-si-runtime --apply\n\n& C:\\robo-si-guide\\scripts\\install_runtime_aliases.ps1 -RuntimeRoot C:\\robo-si-runtime -Manifest C:\\robo-si-env-tools\\environment-manifest.json"
+          },
+          {
+            "type": "paragraph",
+            "text_zh": "应用路径映射并验证主环境。文件系统不支持目录联接时，脚本会复制校验后的文件，需要额外空间。",
+            "text_en": "Apply the mappings and validate the main environment. If the filesystem lacks directory junctions, the script copies verified files and needs extra space."
+          },
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "& C:\\robo-si-guide\\scripts\\install_runtime_aliases.ps1 -RuntimeRoot C:\\robo-si-runtime -Manifest C:\\robo-si-env-tools\\environment-manifest.json -Apply\n\n& C:\\robo-si-runtime\\run_windows.ps1 --version\n& C:\\robo-si-runtime\\run_windows.ps1 C:\\robo-si-runtime\\validate_snapshot.py --out C:\\robo-si-runtime\\check-windows.json"
+          },
           {
             "type": "table",
             "columns_zh": [
@@ -367,141 +432,206 @@
                 "Ordinary agent",
                 "Linux Docker container; SDK and dependencies depend on the family"
               ]
-            ]
+            ],
+            "optional": true,
+            "group_zh": "环境版本与 F2 专项检查",
+            "group_en": "Environment versions and F2 check"
+          },
+          {
+            "type": "paragraph",
+            "text_zh": "运行 F2 前，用专用的 MuJoCo 3.3.7 检查模型和初始状态。",
+            "text_en": "Before running F2, check its model and initial state with the dedicated MuJoCo 3.3.7 environment.",
+            "optional": true,
+            "group_zh": "环境版本与 F2 专项检查",
+            "group_en": "Environment versions and F2 check"
           },
           {
             "type": "code",
             "language": "powershell",
-            "text": "nvidia-smi\nwsl --list --verbose\ndocker version\ndocker info --format \"{{.OSType}}\"\ndocker load --input \"$release\\docker\\ordinary-agent-images.tar.gz\"\n\nExpand-Archive -LiteralPath \"$release\\environment\\support\\environment-support-001.zip\" -DestinationPath C:\\robo-si-env-tools\npython C:\\robo-si-env-tools\\restore_environment.py --manifest C:\\robo-si-env-tools\\environment-manifest.json --archives-root \"$release\\environment\" --target C:\\robo-si-runtime\npython C:\\robo-si-env-tools\\restore_environment.py --manifest C:\\robo-si-env-tools\\environment-manifest.json --archives-root \"$release\\environment\" --target C:\\robo-si-runtime --apply\n\n& C:\\robo-si-guide\\scripts\\install_runtime_aliases.ps1 -RuntimeRoot C:\\robo-si-runtime -Manifest C:\\robo-si-env-tools\\environment-manifest.json\n& C:\\robo-si-guide\\scripts\\install_runtime_aliases.ps1 -RuntimeRoot C:\\robo-si-runtime -Manifest C:\\robo-si-env-tools\\environment-manifest.json -Apply\n\n& C:\\robo-si-runtime\\run_windows.ps1 --version\n& C:\\robo-si-runtime\\run_windows.ps1 C:\\robo-si-runtime\\validate_snapshot.py --out C:\\robo-si-runtime\\check-windows.json\n& C:\\robo-si-runtime\\run_windows.ps1 C:\\robo-si-runtime\\validate_snapshot.py --f2 --out C:\\robo-si-runtime\\check-f2.json"
-          },
-          {
-            "type": "note",
-            "text_zh": "环境恢复和路径桥接都先预览、后应用。目录联接不可用时，工具改为恢复校验后的文件，需要额外磁盘空间。Windows 宿主还需匹配的 NVIDIA 驱动和 Visual C++ x64 runtime。",
-            "text_en": "Preview environment restoration and path bridging before applying them. If directory junctions are unavailable, the tools restore verified files instead, using additional disk space. The Windows host also needs a compatible NVIDIA driver and the Visual C++ x64 runtime."
-          }
-        ],
-        "links": [
-          {
-            "label_zh": "Docker Desktop 安装",
-            "label_en": "Install Docker Desktop",
-            "url": "https://docs.docker.com/desktop/setup/install/windows-install/"
+            "text": "& C:\\robo-si-runtime\\run_windows.ps1 C:\\robo-si-runtime\\validate_snapshot.py --f2 --out C:\\robo-si-runtime\\check-f2.json",
+            "optional": true,
+            "group_zh": "环境版本与 F2 专项检查",
+            "group_en": "Environment versions and F2 check"
           }
         ]
       },
       {
         "id": "f4",
-        "title_zh": "F4：检查 WSL 与原生 IPC",
-        "title_en": "F4: check WSL and native IPC",
-        "body_zh": "F4 使用包内的原生 IPC 扩展、动态库和覆盖文件，运行前请完成下面的检查。WSL 发行版名称使用 Ubuntu-24.04；先查看桥接脚本列出的目标路径，确认后加 --apply。",
-        "body_en": "F4 uses the packaged native IPC extensions, dynamic libraries and overrides. Complete the checks below before running it. Use Ubuntu-24.04 as the WSL distribution name, inspect the bridge script's target paths, then add --apply.",
+        "title_zh": "仅 F4 需要的 WSL 检查",
+        "title_en": "WSL checks for F4 only",
+        "body_zh": "运行 F4 时，使用名为 Ubuntu-24.04 的 WSL 发行版，检查随包提供的原生 IPC 扩展、动态库和路径。其他任务可跳过本节。",
+        "body_en": "For F4, use the Ubuntu-24.04 WSL distribution to check the bundled native IPC extensions, libraries and paths. Skip this section for other tasks.",
         "blocks": [
           {
             "type": "code",
             "language": "powershell",
-            "text": "wsl -d Ubuntu-24.04 --exec sh /mnt/c/robo-si-runtime/run_linux.sh /mnt/c/robo-si-runtime/prepare_layout.py\nwsl -d Ubuntu-24.04 --exec sh /mnt/c/robo-si-runtime/run_linux.sh /mnt/c/robo-si-runtime/validate_snapshot.py --f4 --out /mnt/c/robo-si-runtime/check-f4.json\nwsl -d Ubuntu-24.04 --exec sh /mnt/c/robo-si-runtime/install_f4_bridge.sh\nwsl -d Ubuntu-24.04 --exec sh /mnt/c/robo-si-runtime/install_f4_bridge.sh --apply"
+            "text": "wsl -d Ubuntu-24.04 --exec sh /mnt/c/robo-si-runtime/run_linux.sh /mnt/c/robo-si-runtime/prepare_layout.py\nwsl -d Ubuntu-24.04 --exec sh /mnt/c/robo-si-runtime/run_linux.sh /mnt/c/robo-si-runtime/validate_snapshot.py --f4 --out /mnt/c/robo-si-runtime/check-f4.json\nwsl -d Ubuntu-24.04 --exec sh /mnt/c/robo-si-runtime/install_f4_bridge.sh"
           },
           {
-            "type": "note",
-            "text_zh": "包内附有 Windows GPU 与身体相机、F2 专用模型、F4 的 100 个 IPC 物理子步，以及 Docker F1 短探针的检查记录，可用于对照新机器上的环境和通信检查。",
-            "text_en": "The package includes checks for Windows GPU and body cameras, the F2 model, 100 F4 IPC physics substeps, and the Docker F1 probe. Use them as references when checking the environment and communication on a new host."
+            "type": "paragraph",
+            "text_zh": "核对桥接脚本列出的目标路径后再应用。",
+            "text_en": "Check the destinations listed by the bridge script before applying them."
+          },
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "wsl -d Ubuntu-24.04 --exec sh /mnt/c/robo-si-runtime/install_f4_bridge.sh --apply"
           }
         ]
       },
       {
         "id": "first-run",
-        "title_zh": "4. 跑通第一个短探针",
-        "title_en": "4. Run the first short probe",
-        "body_zh": "F1 示例读取 RGB 和关节状态，再执行一个有界物理步，用来检查安装、传感器、动作和独立评分。先查看任务 ID 与契约，做一次 dry-run，再启动物理执行。每次运行使用新的 --name。",
-        "body_en": "The F1 example reads RGB and joint state, then executes one bounded physics step to check installation, sensors, actions and independent scoring. Inspect the task ID and contract, perform a dry run, then start the physical run. Use a new --name each time.",
+        "title_zh": "4. 更新沙盒并试跑",
+        "title_en": "4. Update the sandbox and run a probe",
+        "body_zh": "Standard 和 Privileged 共用 11 月 12 日的更新包。先完成基础安装，停止运行中的沙盒，再下载更新并校验代码和运行文件。",
+        "body_en": "Standard and Privileged share the November 12 update. Restore the base installation and stop active sandbox jobs, then download the update and verify its code and runtime files.",
         "blocks": [
           {
             "type": "code",
             "language": "powershell",
-            "text": "Set-Location D:\\rsi_vla\\robo-si\n$py = \"C:\\robo-si-runtime\\run_windows.ps1\"\n$policy = \"C:\\robo-si-guide\\examples\\f1_probe\"\n\n& $py -m infra.sandbox.live_suite refresh\n& $py -m infra.sandbox.live_suite list\n& $py -m infra.sandbox.live_suite show F1-01-L1-rigid\n\n& $py -m infra.sandbox.live_suite.staged_evaluate F1-01-L1-rigid --agent-dir $policy --name first-f1-check --dry-run --no-video -- python agent.py\n& $py -m infra.sandbox.live_suite.staged_evaluate F1-01-L1-rigid --agent-dir $policy --name first-f1-run-001 --no-video -- python agent.py"
+            "text": "hf download IntelligenceLab/robo-si --repo-type dataset --revision ba6476aee05324d53b91cbb4eb29f10a439535d6 --include \"releases/efe-standard-privileged-246-20261112-v1/**\" --local-dir C:\\robo-si-efe-download\nSet-Location C:\\robo-si-efe-download\\releases\\efe-standard-privileged-246-20261112-v1\npython install_update.py . --groups code runtime"
           },
           {
-            "type": "note",
-            "text_zh": "预期结果为执行与评分有效，new_physics_performed=true、void=false、score=0、success=false。这个探针只检查链路，0 分是正常结果。dry-run 预览启动配置；实际 Docker、策略和物理执行在下一步启动。",
-            "text_en": "Expect valid execution and scoring, with new_physics_performed=true, void=false, score=0 and success=false. The probe checks the execution path, so zero is the normal score. A dry run previews the launch configuration; Docker, the policy and physics start in the next step."
+            "type": "paragraph",
+            "text_zh": "校验通过后安装并载入镜像。安装器将原有的差异文件备份到更新目录的 backups 文件夹。仅在复查历史记录时才需恢复更新包中的 evidence。",
+            "text_en": "Once verified, install the update and load the images. The installer backs up changed files under backups in the update directory. Restoring the update’s evidence group is optional for reviewing historical records."
           },
           {
             "type": "code",
-            "language": "python",
-            "text": "# examples/f1_probe/agent.py\nimport numpy as np\nfrom examples.live_client import LiveRobotClient\n\nwith LiveRobotClient() as client:\n    info = client.info()\n    obs = client.observe([\"proprio\", \"rgb\"])\n    p = obs[\"proprio\"]\n    target = np.asarray(\n        p[\"target\"] if \"target\" in p else p[\"q\"], dtype=float\n    ).copy()\n    lower = np.asarray(info[\"lower\"], dtype=float)\n    upper = np.asarray(info[\"upper\"], dtype=float)\n    movable = np.flatnonzero(upper - lower > 0.04)\n    if len(movable):\n        j = int(movable[0])\n        target[j] = np.clip(target[j] + 0.01, lower[j], upper[j])\n    client.command({\"target\": target.tolist()}, steps=1)\n    client.observe([\"proprio\"])\n    client.finish()"
+            "language": "powershell",
+            "text": "python install_update.py . --groups code runtime --apply\ndocker load --input docker\\efe-agent-images.tar"
+          },
+          {
+            "type": "paragraph",
+            "text_zh": "先用 Standard 运行 H1S-01。示例读取机载图像和关节反馈，执行一次受限动作。每次重跑请更换 --name。",
+            "text_en": "Start with H1S-01 in Standard mode. The probe reads onboard images and joint feedback and sends one bounded action. Choose a new --name for each run."
+          },
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "Set-Location D:\\rsi_vla\\robo-si\nD:\\rsi_vla\\genesis_env\\Scripts\\python.exe -m infra.sandbox.efe_standard H1S-01 --mode standard --phase evaluation --agent-dir infra/sandbox/efe_standard/examples --name standard-check-new --budget-min 10 --no-video -- python probe.py"
+          },
+          {
+            "type": "note",
+            "text_zh": "看到 EFE_SENSOR_ACTION_PROBE_PASSED 后，继续检查第 6 步的评分文件。示例只测试接口，任务得 0 分也可能是有效运行。",
+            "text_en": "After EFE_SENSOR_ACTION_PROBE_PASSED appears, check the result file in step 6. This example tests the interface. A zero task score can be valid."
+          },
+          {
+            "type": "paragraph",
+            "text_zh": "旧版 staged_evaluate 使用独立入口。先预览配置，再让 F1 示例执行一个物理步。",
+            "text_en": "The earlier staged_evaluate runner has its own interface. Preview the configuration, then run the one-step F1 probe.",
+            "optional": true,
+            "group_zh": "仅使用旧版基础包时的 F1 检查",
+            "group_en": "F1 check for the base release without the update"
+          },
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "Set-Location D:\\rsi_vla\\robo-si\n$py = \"C:\\robo-si-runtime\\run_windows.ps1\"\n$policy = \"C:\\robo-si-guide\\examples\\f1_probe\"\n\n& $py -m infra.sandbox.live_suite refresh\n& $py -m infra.sandbox.live_suite list\n& $py -m infra.sandbox.live_suite show F1-01-L1-rigid\n\n& $py -m infra.sandbox.live_suite.staged_evaluate F1-01-L1-rigid --agent-dir $policy --name first-f1-check --dry-run --no-video -- python agent.py\n& $py -m infra.sandbox.live_suite.staged_evaluate F1-01-L1-rigid --agent-dir $policy --name first-f1-run-001 --no-video -- python agent.py",
+            "optional": true,
+            "group_zh": "仅使用旧版基础包时的 F1 检查",
+            "group_en": "F1 check for the base release without the update"
+          },
+          {
+            "type": "paragraph",
+            "text_zh": "用配套工具读取 evaluation.json。预期 new_physics_performed=true、void=false、score=0、success=false。",
+            "text_en": "Check evaluation.json using the supplied tool. Expect new_physics_performed=true, void=false, score=0 and success=false.",
+            "optional": true,
+            "group_zh": "仅使用旧版基础包时的 F1 检查",
+            "group_en": "F1 check for the base release without the update"
+          },
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "python C:\\robo-si-guide\\scripts\\check_evaluation.py D:\\rsi_vla\\benchmark-sandboxes-20261108\\staged-runs\\first-f1-run-001\\evaluation.json",
+            "optional": true,
+            "group_zh": "仅使用旧版基础包时的 F1 检查",
+            "group_en": "F1 check for the base release without the update"
+          },
+          {
+            "type": "paragraph",
+            "text_zh": "如需在旧版接入自己的策略，先将 <CASE_ID> 替换为 list 返回的完整 ID，并设置策略目录。",
+            "text_en": "For a custom policy on the base runner, replace <CASE_ID> with the full ID from list and supply your policy directory.",
+            "optional": true,
+            "group_zh": "仅使用旧版基础包时的 F1 检查",
+            "group_en": "F1 check for the base release without the update"
+          },
+          {
+            "type": "code",
+            "language": "powershell",
+            "text": "& $py -m infra.sandbox.live_suite.staged_evaluate <CASE_ID> --agent-dir D:\\my-policy --name my-policy-run-001 --episodes 1 --no-video -- python agent.py",
+            "optional": true,
+            "group_zh": "仅使用旧版基础包时的 F1 检查",
+            "group_en": "F1 check for the base release without the update"
+          }
+        ],
+        "links": [
+          {
+            "label_zh": "沙盒更新包（私有）",
+            "label_en": "Sandbox update (private)",
+            "url": "https://huggingface.co/datasets/IntelligenceLab/robo-si/tree/ba6476aee05324d53b91cbb4eb29f10a439535d6/releases/efe-standard-privileged-246-20261112-v1"
+          },
+          {
+            "label_zh": "更新说明（私有）",
+            "label_en": "Update instructions (private)",
+            "url": "https://github.com/wuxiyang1996/robo-si/blob/40800646a1f21affa6a6e0bcfdf92dc468c908f3/doc/efe-246/README.md"
           }
         ]
       },
       {
         "id": "your-agent",
-        "title_zh": "5. 接入自己的 agent",
-        "title_en": "5. Connect your own agent",
-        "body_zh": "把策略和所需文件放在独立目录。启动器会将它们复制到容器的 /workspace，冻结提交，并注入连接地址和临时令牌。程序先通过 info 读取身体、关节顺序、动作限制、传感器和预算，再用任务提供的 observe / command 接口闭环行动，最后调用 finish 结束回合。结果从运行结束后的评分文件读取。\n\n当前评测执行容器内的策略，容器关闭外网，依赖需预先准备。使用云端模型或在线修改代码时，另行声明实验协议和预算。",
-        "body_en": "Place the policy and required files in a separate directory. The launcher copies them into the container's /workspace, freezes the submission, and injects the connection address and temporary token. Read the body, joint order, action limits, sensors and budget through info, act through the task's observe / command interfaces, and call finish to end the episode. Read the result from the scoring file after the run.\n\nEvaluation executes the policy inside a container with external networking disabled, so prepare dependencies in advance. Declare a separate experiment protocol and budget for cloud-model calls or online code changes.",
+        "title_zh": "5. 接入自己的策略",
+        "title_en": "5. Connect your policy",
+        "body_zh": "把策略文件放进独立目录。将示例命令的 --agent-dir 改为该目录，并替换 -- 后面的启动命令。程序可读取 /task/instruction.md 和 /task/spec.json，按任务声明的传感器和电机顺序构造观测和动作。",
+        "body_en": "Put the policy in its own directory. In the example command, replace --agent-dir with that directory and the command after -- with your entry point. Read /task/instruction.md and /task/spec.json for the task, sensors and motor layout.",
         "blocks": [
           {
             "type": "table",
             "columns_zh": [
-              "任务接口",
-              "适配要点"
+              "模式",
+              "观测与提交方式"
             ],
             "columns_en": [
-              "Interface",
-              "Adapter requirements"
+              "Mode",
+              "Observations and submission"
             ],
             "rows_zh": [
               [
-                "H1 / H2",
-                "g1sandbox.RobotClient；按契约使用 mode/q/dq/kp/kd/tau"
+                "Standard",
+                "读取遥测、机载 RGB 和支持的深度图。在线控制机器人，直接评测当前回合。"
               ],
               [
-                "装配及部分扩展任务",
-                "examples.live_client.LiveRobotClient；使用 target 或嵌套 robot 动作字典"
-              ],
-              [
-                "Rigid / DF / DR / Hanoi",
-                "drclient.RobotClient；动作字段以 info 为准"
-              ],
-              [
-                "M2-2 / M2-4",
-                "一个策略控制 G1 与 Stretch，分别遵守电机与轮速契约"
-              ],
-              [
-                "SK",
-                "同一程序在两个隔离容器中运行，各自控制 robot_id，使用受限消息通道"
+                "Privileged",
+                "额外读取物理状态。开发时可重置场景，提交后在新容器中独立评测，评测时无法重置。"
               ]
             ],
             "rows_en": [
               [
-                "H1 / H2",
-                "g1sandbox.RobotClient; use mode/q/dq/kp/kd/tau as declared"
+                "Standard",
+                "Use telemetry, onboard RGB and supported depth images. Control the robot live. The current episode is scored."
               ],
               [
-                "Assembly and some extended tasks",
-                "examples.live_client.LiveRobotClient; use target or nested robot dictionaries"
-              ],
-              [
-                "Rigid / DF / DR / Hanoi",
-                "drclient.RobotClient; follow the action fields declared by info"
-              ],
-              [
-                "M2-2 / M2-4",
-                "One policy controls G1 and Stretch through separate motor and wheel contracts"
-              ],
-              [
-                "SK",
-                "The same program runs in two isolated containers, each controlling its robot_id and using a restricted message channel"
+                "Privileged",
+                "Read additional physics state. Resets are available during development. A fresh container evaluates the submission with resets disabled."
               ]
             ]
           },
           {
-            "type": "code",
-            "language": "powershell",
-            "text": "& $py -m infra.sandbox.live_suite.staged_evaluate <CASE_ID> --agent-dir D:\\my-policy --name my-policy-run-001 --episodes 1 --no-video -- python agent.py"
+            "type": "paragraph",
+            "text_zh": "选择 Privileged 时，开发程序需生成 solution/solve.py，定义 solve(env)，并将依赖一并放入 solution 目录。下面的示例会自动提交并启动独立评测。",
+            "text_en": "For Privileged mode, the development program writes solution/solve.py with a solve(env) function and its dependencies under solution. The example submits the solution and starts fresh evaluation automatically."
           },
           {
-            "type": "note",
-            "text_zh": "把 <CASE_ID> 换成 list / show 中的精确 ID，先检查一个任务、一个回合，再扩展到其他任务族。按 info 返回的关节顺序和维度构造动作。策略输入限于任务开放的身体传感器与自身规格，初态、物理参数和执行预算由环境管理；评分器、专家轨迹和世界真值不作为策略输入。",
-            "text_en": "Replace <CASE_ID> with the exact ID from list / show. Check one task and one episode before expanding to other families. Build actions using the joint order and dimensions returned by info. Policy inputs are the task's permitted body sensors and self-specifications. The environment manages initial states, physics parameters and execution budgets; the grader, expert trajectories and world ground truth are excluded from policy inputs."
+            "type": "code",
+            "language": "powershell",
+            "text": "Set-Location D:\\rsi_vla\\robo-si\nD:\\rsi_vla\\genesis_env\\Scripts\\python.exe -m infra.sandbox.efe_standard H1S-01 --mode privileged --phase development --agent-dir infra/sandbox/efe_standard/examples --name privileged-check-new --budget-min 12 --rollout-min 12 --no-video -- python develop.py"
+          }
+        ],
+        "links": [
+          {
+            "label_zh": "模式与接口说明（私有）",
+            "label_en": "Mode and API guide (private)",
+            "url": "https://github.com/wuxiyang1996/robo-si/blob/40800646a1f21affa6a6e0bcfdf92dc468c908f3/infra/sandbox/efe_standard/README.md"
           }
         ]
       },
@@ -509,98 +639,56 @@
         "id": "score",
         "title_zh": "6. 读取结果",
         "title_en": "6. Read the results",
-        "body_zh": "默认结果在 D:\\rsi_vla\\benchmark-sandboxes-20261108\\staged-runs\\运行名。打开顶层 evaluation.json，查看运行是否有效、阶段分和最终成功状态。退出码 0 表示运行有效且已完成评分，任务是否成功由结果字段给出。",
-        "body_en": "Results are written by default to D:\\rsi_vla\\benchmark-sandboxes-20261108\\staged-runs\\RUN_NAME. Open the top-level evaluation.json to read run validity, stage score and final success. Exit code 0 means the run was valid and scoring completed; the result fields report whether the task succeeded.",
+        "body_zh": "打开启动器打印的 result.json，默认位于 D:\\rsi_vla\\efe-runs\\运行名。Standard 查看顶层结果。Privileged 查看 fresh_evaluation 字段，沿 fresh_evaluation.result 指向的路径读取独立评测记录。",
+        "body_en": "Open the result.json path printed by the launcher. The default folder is D:\\rsi_vla\\efe-runs\\RUN_NAME. Read the top-level fields for Standard. For Privileged, read fresh_evaluation and follow fresh_evaluation.result to the independent evaluation record.",
         "blocks": [
-          {
-            "type": "code",
-            "language": "powershell",
-            "text": "python C:\\robo-si-guide\\scripts\\check_evaluation.py D:\\rsi_vla\\benchmark-sandboxes-20261108\\staged-runs\\first-f1-run-001\\evaluation.json"
-          },
           {
             "type": "table",
             "columns_zh": [
               "字段",
-              "如何判断"
+              "含义"
             ],
             "columns_en": [
               "Field",
-              "How to read it"
+              "Meaning"
             ],
             "rows_zh": [
               [
-                "finished",
-                "协调器是否完成"
+                "runtime_verified",
+                "执行和评分是否有效。退出码 0 表示运行有效，仍需单独检查任务是否通过。"
               ],
               [
-                "runtime_verified / stage_scoring_verified",
-                "可信执行检查与独立阶段评分是否完成"
+                "success",
+                "是否满足全部物理条件。目标不可行时，检查规定的安全退出动作。"
               ],
               [
-                "new_physics_performed",
-                "是否实际执行了新的物理步"
-              ],
-              [
-                "void",
-                "运行无效，需要修复基础设施或完整性问题"
-              ],
-              [
-                "agent_completed",
-                "策略是否正常结束；策略崩溃但评分正常时可记有效 0 分"
-              ],
-              [
-                "score",
-                "0–1 的阶段进度分"
-              ],
-              [
-                "success / native_success",
-                "最终目标是否通过，两者与阶段分分别检查"
+                "progress",
+                "任务评测器给出的进度，可在任务未通过时获得部分分数。"
               ]
             ],
             "rows_en": [
               [
-                "finished",
-                "Whether the coordinator finished"
+                "runtime_verified",
+                "Whether execution and scoring were valid. Exit code 0 indicates a valid run. Check success separately."
               ],
               [
-                "runtime_verified / stage_scoring_verified",
-                "Whether trusted execution checks and independent stage scoring completed"
+                "success",
+                "Whether all physical conditions were met. Infeasible goals require the specified safe exit."
               ],
               [
-                "new_physics_performed",
-                "Whether new physics steps were actually executed"
-              ],
-              [
-                "void",
-                "An invalid run requiring infrastructure or integrity fixes"
-              ],
-              [
-                "agent_completed",
-                "Whether the policy finished normally; a crash with valid scoring may receive a valid zero"
-              ],
-              [
-                "score",
-                "Stage-progress score from 0 to 1"
-              ],
-              [
-                "success / native_success",
-                "Final-goal decisions, checked separately from stage progress"
+                "progress",
+                "The evaluator’s progress score. A failed task may still earn partial credit."
               ]
             ]
-          },
-          {
-            "type": "note",
-            "text_zh": "完整成功对应有效运行且 success=true、native_success=true。阶段分按冻结的物理判据计算，包括依赖、阈值、保持时长和权重。里程碑保留合法历史进度，持续条件使用当前状态，回合分取同一时刻加权进度的峰值。不可行任务以安全退出为目标。",
-            "text_en": "Complete success requires a valid run with success=true and native_success=true. Stage scores follow frozen physical predicates with dependencies, thresholds, hold times and weights. Milestones retain valid historical progress, continuing conditions use the current state, and the episode score is the peak weighted progress at one instant. Infeasible tasks use safe exit as their goal."
           }
         ]
       },
       {
         "id": "troubleshooting",
-        "title_zh": "排查问题与时间预算",
-        "title_en": "Troubleshooting and time budgets",
-        "body_zh": "按“文件校验 → 环境与路径 → dry-run → 传感器和动作短测 → 反例检查 → 完整策略”的顺序排查。在新机器上，重点检查相机图像、实际导入路径，以及 F2、F4 的专用后端。\n\n以 show 返回的任务契约为准读取时间预算，分别记录墙钟、仿真、评分和渲染耗时。例如，当前 staged 入口的两项 H6 长程任务使用 240 分钟墙钟上限和 1800／1900 秒仿真预算。其他任务使用各自的契约；研究中的长程求解实验也需单独设置预算。",
-        "body_en": "Diagnose in this order: file verification → environments and paths → dry run → sensor/action probe → counterexample checks → complete policy. On a new host, check camera output, actual import paths and the F2/F4 backends.\n\nRead the time budget from the task contract returned by show, and record wall-clock, simulation, scoring and rendering time separately. For example, two long-horizon H6 tasks in the current staged entry point use a 240-minute wall-clock cap and 1800/1900-second simulation budgets. Other tasks use their own contracts; long-horizon research experiments also need separately specified budgets.",
+        "title_zh": "常见问题",
+        "title_en": "Troubleshooting",
+        "body_zh": "用 --budget-min 设置运行时间上限。Privileged 模式还用 --rollout-min 设置独立评测时限，两者均以分钟为单位。",
+        "body_en": "Set the run time limit with --budget-min. For Privileged mode, --rollout-min sets the separate fresh evaluation limit. Both values are in minutes.",
         "blocks": [
           {
             "type": "table",
@@ -614,78 +702,46 @@
             ],
             "rows_zh": [
               [
-                "HF 404 / 无权限",
-                "登录账户、dataset 授权、固定提交与目录路径"
+                "GitHub 404 或 Hugging Face 401",
+                "确认当前登录账号分别有仓库和数据集的读取权限，再核对固定版本路径。"
               ],
               [
-                "缺模块或 registry",
-                "完整 repository 与 runtime 是否恢复，不能只装共享沙盒子目录"
+                "SHA-256 不匹配",
+                "核对分卷版本和目标路径，保留冲突文件并重新校验。"
               ],
               [
-                "来源 SHA 不匹配",
-                "发布物与目标路径是否对应，保留冲突文件，不绕过校验"
+                "找不到 efe_standard",
+                "检查第 4 步是否完成，当前目录是否为 D:\\rsi_vla\\robo-si。"
               ],
               [
-                "Docker 不可用",
-                "Docker Desktop 是否启动、是否使用 Linux engine、WSL2 是否正常"
+                "输出目录已存在",
+                "使用新的 --name，保留上次结果。"
               ],
               [
-                "能 import 但场景失败",
-                "模型、网格、权重、CUDA／渲染，以及 F2 模型和 F4 IPC"
-              ],
-              [
-                "Unknown accepted case",
-                "使用 list / show 的精确 ID，网页标题不是 CLI ID"
-              ],
-              [
-                "Existing evaluation is immutable",
-                "使用新的 --name"
-              ],
-              [
-                "0 分且非 VOID",
-                "查看是否只是短探针，或完整策略未完成目标"
-              ],
-              [
-                "score=1 但 success=false",
-                "检查原生终态条件，阶段满分不能替代最终成功"
+                "缺少 fresh_evaluation",
+                "检查 Privileged 开发程序是否写入了 solution/solve.py，并查看启动日志。"
               ]
             ],
             "rows_en": [
               [
-                "HF 404 / access denied",
-                "Account, dataset permission, pinned commit and directory path"
+                "GitHub 404 or Hugging Face 401",
+                "Confirm read access for each signed-in account and check the pinned paths."
               ],
               [
-                "Missing module or registry",
-                "Restore the full repository and runtime, not only shared sandbox code"
+                "SHA-256 mismatch",
+                "Check the archive revision and destination. Keep conflicting files and verify again."
               ],
               [
-                "Source SHA mismatch",
-                "Match release files to their target paths; keep conflicts and do not bypass verification"
+                "Missing efe_standard",
+                "Check step 4 and run from D:\\rsi_vla\\robo-si."
               ],
               [
-                "Docker unavailable",
-                "Docker Desktop, Linux engine selection and WSL2"
+                "Output directory exists",
+                "Pick a new --name to preserve the earlier result."
               ],
               [
-                "Imports work but scenes fail",
-                "Models, meshes, weights, CUDA/rendering, F2 models and F4 IPC"
-              ],
-              [
-                "Unknown accepted case",
-                "Use exact list / show IDs; website titles are not CLI IDs"
-              ],
-              [
-                "Existing evaluation is immutable",
-                "Use a new --name"
-              ],
-              [
-                "Zero score without VOID",
-                "Check whether this was a short probe or an incomplete policy"
-              ],
-              [
-                "score=1 but success=false",
-                "Inspect native terminal conditions; full stage credit does not replace final success"
+                "Missing fresh_evaluation",
+                "Check that Privileged development wrote solution/solve.py and inspect the launcher log."
               ]
             ]
           }

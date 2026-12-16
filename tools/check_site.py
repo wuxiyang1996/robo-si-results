@@ -2,7 +2,7 @@
 from pathlib import Path
 from html.parser import HTMLParser
 from html import escape
-from urllib.parse import urljoin, urlsplit, unquote
+from urllib.parse import parse_qs, urljoin, urlsplit, unquote
 from collections import Counter
 import argparse
 import hashlib
@@ -295,7 +295,8 @@ def main():
             require(r is not None,f'{rel}: unknown video {figure}')
             if r:
                 item=media.get(figure,{})
-                require(video.get('data-video-src')==PREFIX+item.get('video_path','') and video.get('poster')==PREFIX+item.get('poster_path',''),f'{rel}: wrong same-origin video or poster for {figure}')
+                require(video.get('data-video-src')==PREFIX+item.get('video_path','') and video.get('data-video-poster')==PREFIX+item.get('poster_path',''),f'{rel}: wrong same-origin video or poster for {figure}')
+                require('poster' not in video,f'{rel}: do not fetch hidden posters before playback')
             require('autoplay' not in video and video.get('preload')=='none',f'{rel}: video eagerly loaded or autoplaying')
             require('controls' in video and 'playsinline' in video,f'{rel}: missing native inline playback controls')
             require(video.get('tabindex')=='-1',f'{rel}: hidden video can receive keyboard focus')
@@ -344,7 +345,10 @@ def main():
         require(set(filters)==category_ids|{'all'} and len(filters)==7,f'{rel}: expected all and six category filter buttons')
         require(all(f.get('type')=='button' and f.get('aria-pressed') in ('true','false') for f in doc.family_filters),f'{rel}: category filters need native button semantics and pressed state')
         require(sum(f.get('aria-pressed')=='true' for f in doc.family_filters)==1,f'{rel}: exactly one category filter should be selected')
-        require(len(doc.paused_families)==1 and doc.paused_families[0].get('data-paused-family')=='F3' and doc.paused_families[0].get('data-family-category')=='deformable',f'{rel}: paused F3 must remain separate from video thumbnails')
+        require(not doc.paused_families and PREFIX+'tasks/families/F3.html' not in doc.links,f'{rel}: paused designs must not appear in the live gallery')
+        if rel=='index.html':
+            featured=[t for t in doc.family_tiles if 'data-featured' in t]
+            require(Counter(t['data-family-category'] for t in featured)==Counter(category_ids),'Home needs one featured demo for each category.')
         raw=(root/rel).read_text(encoding='utf-8')
         for dimension in dimensions:require(f'data-facet-filter="{dimension}"' in raw,f'{rel}: missing {dimension} family filter')
         data_match=re.search(r'<script type="application/json" data-facet-records>(.*?)</script>',raw)
@@ -360,7 +364,7 @@ def main():
     dynamic=next(c for c in index['categories'] if c['id']=='dynamic')
     require(dynamic['demo']=='TT-R-G-U' and catalog['family_representatives'].get('TT')=='TT-R-G-U','Incorrect arm-versus-humanoid demonstration.')
     seen=Counter()
-    for fid in index['families']:
+    for fid in recorded_families:
         doc=docs['tasks/families/'+fid+'.html']
         seen.update(c['id'] for c in doc.cards)
         expected={rid for rid,r in records.items() if r['family']==fid}
@@ -384,6 +388,13 @@ def main():
                 for value in values:
                     require(facets['dimensions'][dimension]['values'][value]['label_zh'] in displayed,f'{card["id"]}: {dimension} tag not visible')
     require(set(seen)==set(records) and all(n==1 for n in seen.values()),'Family galleries must include every recording exactly once.')
+    for rel,doc in docs.items():
+        if not doc.cards:continue
+        targets=[urlsplit(link) for link in doc.links if link.startswith(PREFIX+'results.html?case=')]
+        linked=[parse_qs(u.query).get('case',[''])[0] for u in targets if u.fragment=='explore']
+        require(linked==[card['id'] for card in doc.cards],f'{rel}: every configuration should link to its own five scores')
+    require(not (root/'data/browser-review.json').exists() or build['browser_visual_qa']!='source_changed_since_review',
+            'A browser review for outdated sources should not be published.')
     page_sources=json.loads((REPO/'site/content/pages.json').read_text(encoding='utf-8'))
     check_interactive_pages(docs,records,family_categories,facets,page_sources['research']['sections'],require)
     require('archive.html' not in build['active_pages'],'The archive must not remain a current content page.')
@@ -409,11 +420,11 @@ def main():
     research=docs['research.html']
     require(all(s['id'] in research.ids for s in page_sources['research']['sections']),'Research redesign lost an existing section anchor.')
     explorer=json.loads((REPO/'site/content/research_interactive.json').read_text(encoding='utf-8'))
-    require([t['id'] for t in explorer['tracks']]==['A','B','C'],'Research must explain all three evaluation tracks.')
+    require([t['id'] for t in explorer['tracks']]==['A','B','C'],'Research must explain all three evaluation phases.')
     component_ids=['task','agent','executor','physics','sensors','record','scorer']
     require([c['id'] for c in explorer['components']]==component_ids,'Sandbox must explain all seven logical components.')
     require([s['component'] for s in explorer['steps']]==component_ids,'Sandbox walkthrough does not cover the full execution loop and scoring.')
-    require(len(research.research_panels)==10,'Research is missing track or sandbox detail panels.')
+    require(len(research.research_panels)==10,'Research is missing phase or sandbox detail panels.')
     for control in research.research_controls:
         require(control.get('type')=='button','Research interaction must use a native button.')
         if 'data-sandbox-step' not in control:
@@ -431,6 +442,9 @@ def main():
     require(build.get('archived_html')==0,'Archived HTML content must not be published.')
     require(build.get('legacy_redirects')==len(routes),'Legacy redirect count does not match its manifest.')
     active=set(build['active_pages'])
+    for old,target in {'tasks/families/F3.html':'tasks/categories/deformable.html','infra/results-zh.html':'results.html',
+                       'infra/task-disk-flip-en.html':'tasks/families/DF.html','infra/archive-task-jenga-zh.html':'tasks/families/JNG.html'}.items():
+        require(routes.get(old,{}).get('target')==target,f'{old}: expected a direct redirect to {target}')
     for path,route in routes.items():
         target=route.get('target','');parts=urlsplit(target)
         target_path=parts.path or 'index.html'

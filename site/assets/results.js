@@ -21,7 +21,7 @@
   const fraction = (group, i) => `${passes(group, i)}/${group.length}`;
   const status = c => c.passed.some(Boolean) ? 'pass' : c.scores.some(Boolean) ? 'partial' : 'zero';
   const statusName = type => ({
-    pass: t('至少一个系统通过', 'At least one pass'), partial: t('仅部分得分', 'Partial only'), zero: t('全部零分', 'All zero')
+    pass: t('有系统通过', 'Any pass'), partial: t('仅部分得分', 'Partial only'), zero: t('全部零分', 'All zero')
   })[type];
   const dialog = $('#rs-detail');
 
@@ -44,11 +44,12 @@
         <span>${value}</span><strong>${c.scores[i]}</strong></div>`;
     };
     const summary = group.length > 1 && group.every(c => c.exit === group[0].exit)
-      ? `<div class="rs-detail-totals"><strong>${t('通过 / 部分得分', 'Pass / Partial')}</strong>${models.slice(0, 3).map((name, i) =>
+      ? `<div class="rs-detail-totals"><strong>${t('通过数 / 部分得分数', 'Passes / Partial scores')}</strong>${models.map((name, i) =>
         `<span>${name}　<b>${passes(group, i)} / ${group.filter(c => !c.passed[i] && c.scores[i] > 0).length}</b></span>`).join('')}</div>`
       : '';
-    $('#rs-detail-body').innerHTML = `<p>${esc(note)} ${t('原生分值范围为 0–1。点击图片查看参考演示。', 'Native scores range from 0 to 1. Select an image for the reference demo.')}</p>${summary}` +
-      group.map(c => `<article>
+    const body = $('#rs-detail-body');
+    body.innerHTML = `<p>${esc(note)} ${t('原生分值范围为 0–1。点选图片或标题打开任务演示。', 'Native scores range from 0 to 1. Select an image or title to open the reference demo.')}</p>${summary}` +
+      group.map(c => `<article tabindex="-1">
         <div class="rs-case-title"><strong>${esc(c.id)}</strong>
         ${c.exit ? t('安全退出', 'Safe exit') : t('可行目标', 'Feasible goal')} · ${c.level} · ${esc(c.roster)}</div>
         <div class="rs-case">
@@ -57,11 +58,29 @@
           ${label(c.title)} ↗</a>
           <div class="rs-scores">${models.map((m, i) => result(c, i)).join('')}</div>
         </div></article>`).join('');
+    const picker = $('#rs-detail-jump');
+    picker.hidden = group.length < 4;
+    if (!picker.hidden) {
+      picker.innerHTML = options([['', t(`定位配置 (${group.length})`, `Go to case (${group.length})`)], ...group.map(c => [c.id, esc(c.id)])], '');
+      picker.onchange = () => {
+        const target = body.querySelectorAll('article')[picker.selectedIndex - 1];
+        if (target) {
+          body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top;
+          target.focus({preventScroll:true});
+        }
+      };
+    }
     dialog.showModal();
-    $('#rs-detail-body').scrollTop = 0;
+    body.scrollTop = 0;
   }
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    const url = new URL(location.href);
+    if (dialog.open || !url.searchParams.has('case')) return;
+    url.searchParams.delete('case');
+    history.replaceState(history.state, '', url);
   });
 
   function drawRadar() {
@@ -100,7 +119,7 @@
       const name = label(categories[catIds[i]]);
       const aria = group.length ? `${name}, Fable ${fraction(group, 0)}, Astra ${fraction(group, 1)}` : '';
       return `<button type="button" data-cat="${catIds[i]}" style="left:${50+x/5}%;top:${50+y/3.82}%"
-        ${group.length ? `aria-label="${aria}"` : 'disabled'}><strong>${name}</strong><span>${stats}</span></button>`;
+        ${group.length ? `aria-label="${aria}" aria-haspopup="dialog"` : 'disabled'}><strong>${name}</strong><span>${stats}</span></button>`;
     }).join('');
     container.innerHTML = `<svg aria-hidden="true" viewBox="-250 -191 500 382">${rings}${axes}${scale}${series}</svg>${labels}`;
     function showCategory(id) {
@@ -111,7 +130,7 @@
       container.querySelectorAll('[data-spoke]').forEach(line => line.classList.toggle('active', line.dataset.spoke === id));
       $('#rs-readout').innerHTML = `<strong>${label(categories[id])}</strong>
         <b class="rs-f">● ${fraction(group, 0)}</b><b class="rs-a">◆ ${fraction(group, 1)}</b>
-        <button type="button">${t('查看配置','Cases')} ↗</button>`;
+        <button type="button" aria-haspopup="dialog">${t('查看配置','View cases')} →</button>`;
       $('#rs-readout button').onclick = () => showCases(t(...categories[id]), group);
     }
     for (const btn of container.querySelectorAll('[data-cat]:enabled')) {
@@ -144,7 +163,7 @@
       const bots = items.map(item => {
         const code = overlapCode(item);
         const text = `${esc(item.id)} · ${names[code]}`;
-        return `<button type="button" data-unit="${esc(item.id)}" aria-label="${text}" data-tip="${text}">${robot([...code])}</button>`;
+        return `<button type="button" data-unit="${esc(item.id)}" aria-haspopup="dialog" aria-label="${text}" data-tip="${text}">${robot([...code])}</button>`;
       }).join('');
       return `<div class="rs-criterion" data-row="${i}">
         <div class="rs-line"><h3>${titles[i]} <small>${items.length} ${units[i]}</small></h3>
@@ -166,13 +185,35 @@
   function options(items, selected) {
     return items.map(([id, title]) => `<option value="${esc(id)}" ${id === selected ? 'selected' : ''}>${title}</option>`).join('');
   }
+  // Keep the sticky directory in sync with both filtered lists. It never clears a filter.
+  const locator = $('#rs-locate');
+  function updateDirectory() {
+    const familyRows = [...page.querySelectorAll('[data-family]')];
+    const exitRows = [...page.querySelectorAll('[data-exit]')];
+    const familyOptions = familyRows.map(row => [row.dataset.family, esc(row.textContent.trim())]);
+    const exitOptions = exitRows.map(row => [row.dataset.exit, esc(row.dataset.exit + ' · ' + byId.get(row.dataset.exit).roster)]);
+    locator.innerHTML = `<option value="">${t('定位', 'Go to')}</option>
+      <optgroup label="A.1 · ${t('任务族', 'Families')}">
+        ${options([['rs-query', t('搜索与筛选', 'Search and filters')], ...familyOptions])}</optgroup>
+      <optgroup label="A.3 · ${t('安全退出', 'Safe exits')}">
+        ${options([['rs-matched', t('筛选退出', 'Filter exits')], ...exitOptions])}</optgroup>`;
+    const targets = [null, $('#rs-query'), ...familyRows, $('#rs-matched'), ...exitRows];
+    locator.onchange = () => {
+      const row = targets[locator.selectedIndex];
+      locator.selectedIndex = 0;
+      if (!row) return;
+      row.focus({preventScroll:true});
+      row.scrollIntoView({block:'start', behavior:'instant'});
+      markSection();
+    };
+  }
   const explorer = $('#rs-explorer');
   function drawFamilies() {
     const choices = [['', t('全部类别', 'All categories')], ...Object.entries(categories).map(([id, names]) => [id, label(names)])];
     const outcomes = [['', t('全部结果', 'All outcomes')], ...['pass', 'partial', 'zero'].map(key =>
       [key, `${statusName(key)} · ${cases.filter(c => status(c) === key).length}`])];
-    const search = t('搜索任务族或配置 ID', 'Find a family or case ID');
-    explorer.innerHTML = `<p class="rs-copy">${t('全部 246 项配置中，73 项至少有一套系统通过，21 项仅获部分得分，152 项全部为零。每个机器人代表一项配置，深色为通过，浅色为部分得分，双色图标的两半分别代表两套系统。','Across 246 configurations, 73 had at least one pass, 21 received only partial credit and 152 scored zero. Each robot represents one configuration. Solid colors indicate passes, pale colors partial credit. Split icons show two systems on the same configuration.')}</p>
+    const search = t('搜索任务名、任务族或配置 ID', 'Find a task, family or case ID');
+    explorer.innerHTML = `<p class="rs-copy">${t('全部 246 项配置中，73 项至少有一套系统通过，21 项仅获部分得分，152 项全部为零。点选任务族名称查看整组结果，或选一个图标查看单项得分。','Of 246 cases, 73 had at least one pass, 21 earned only partial credit and 152 scored zero. Select a family name for its results or an icon for one case.')}</p>
       <div class="rs-filters">
         <input type="search" id="rs-query" aria-label="${search}" placeholder="${search}" value="${esc(state.query)}">
         <select id="rs-family-category" aria-label="${choices[0][1]}">${options(choices, state.familyCategory)}</select>
@@ -182,14 +223,15 @@
       <div class="rs-legend rs-family-key">
         <span>${robot(['f'])} Fable 5.2</span><span>${robot(['a'])} Astra</span>
         <span>${robot(['g-part'])} Gemini 4 Argon</span><span>${robot(['blank'])} ${t('零分','Zero')}</span>
+        <span>${t('深色为通过，浅色为部分得分。双色图标表示两套系统在同一配置上均有得分。','Solid colors mark passes, pale colors partial credit. A split icon shows two systems scoring on one case.')}</span>
       </div><div id="rs-families"></div>
-      <p class="rs-note">${t('Kimi K3 和 DeepSeek V4 Pro 的原生分均为零。点选图标可查看五套系统的分数和任务演示。','Kimi K3 and DeepSeek V4 Pro scored zero throughout. Select a robot for all five scores and a reference demo.')}</p>`;
+      <p class="rs-note">${t('Kimi K3 和 DeepSeek V4 Pro 的原生分均为零，仍可在配置明细中查看这两套系统。','Kimi K3 and DeepSeek V4 Pro scored zero throughout. Both appear in the case details.')}</p>`;
     const drawRows = () => {
       const q = state.query.toLowerCase().trim();
       const filtered = cases.filter(c => (!state.familyCategory || c.category === state.familyCategory) &&
         (!state.credit || status(c) === state.credit) &&
         [c.id, c.family, ...families[c.family], ...c.title].join(' ').toLowerCase().includes(q));
-      $('#rs-count').textContent = `${filtered.length} / ${cases.length}`;
+      $('#rs-count').textContent = `${filtered.length} / ${cases.length} ${t('项配置', 'cases')}`;
       const rows = [];
       let current;
       for (const family of new Set(filtered.map(c => c.family))) {
@@ -203,14 +245,15 @@
             c.passed[i] ? [key] : c.scores[i] > 0 ? [key + '-part'] : []);
           const credited = models.flatMap((m, i) => c.scores[i] ? [`${m} ${c.scores[i]}`] : []).join(' · ');
           const tip = `${esc(c.id)} · ${credited || statusName('zero')}`;
-          return `<button type="button" data-case="${esc(c.id)}" aria-label="${tip}" data-tip="${tip}">${robot(colors)}</button>`;
+          return `<button type="button" data-case="${esc(c.id)}" aria-label="${tip}" aria-haspopup="dialog" data-tip="${tip}">${robot(colors)}</button>`;
         }).join('');
         rows.push(`<div class="rs-family-row">
-          <button type="button" data-family="${esc(family)}"><b>${esc(family)}</b> ${label(families[family])} <small>(${group.length})</small></button>
+          <button type="button" data-family="${esc(family)}" aria-haspopup="dialog"><b>${esc(family)}</b> <span>${label(families[family])}</span> <small>(${group.length})</small></button>
           <div class="rs-family-icons">${icons}</div></div>`);
       }
       const container = $('#rs-families');
       container.innerHTML = rows.join('') || `<p class="rs-empty">${t('没有匹配的配置。请调整筛选条件。','No matching configurations. Try another filter.')}</p>`;
+      updateDirectory();
       container.onclick = event => {
         const btn = event.target.closest('button');
         if (btn?.dataset.case) showCases(btn.dataset.case, [byId.get(btn.dataset.case)]);
@@ -250,8 +293,9 @@
         const [f, a] = [metric(group, 0), metric(group, 1)];
         const stats = (i, value) => `<span class="rs-observation rs-${i ? 'a' : 'f'}">
           <b>${value.toFixed(2)}${unit}</b><small>${fraction(group, i)}</small></span>`;
-        const tip = [0, 1].map(i => `${models[i]}　${rate(group, i).toFixed(2)}% · ${t('均分', 'Score')} ${score(group, i).toFixed(2)}`).join('　');
-        const aria = [0, 1].map(i => `${models[i]} ${t('通过', 'passed')} ${fraction(group, i)}, ${rate(group, i).toFixed(2)}%, ${t('均分', 'score')} ${score(group, i).toFixed(2)}`).join('. ');
+        const scale = t('原生均分 × 100', 'Mean score × 100');
+        const tip = [0, 1].map(i => `${models[i]}　${rate(group, i).toFixed(2)}% · ${scale} = ${score(group, i).toFixed(2)}`).join('　');
+        const aria = [0, 1].map(i => `${models[i]} ${t('通过', 'passed')} ${fraction(group, i)}, ${rate(group, i).toFixed(2)}%, ${scale} = ${score(group, i).toFixed(2)}`).join('. ');
         return `<button type="button" class="rs-plot-row" data-group="${section}-${row}" data-tip="${tip}" aria-label="${esc(title)}, ${aria}" aria-haspopup="dialog">
           <strong>${esc(title)} <small>n = ${group.length}</small></strong>
           <span class="rs-scale" aria-hidden="true"><i style="left:${Math.min(f,a)}%;width:${Math.abs(f-a)}%"></i>
@@ -283,6 +327,7 @@
       ['both', t('两套系统均联合通过', 'Joint pass by both'), c => joint(c, 0) && joint(c, 1)],
       ['neither', t('两套系统均未联合通过', 'Joint pass by neither'), c => !joint(c, 0) && !joint(c, 1)]
     ];
+    const unmatched = cases.filter(c => c.exit && !c.matches.length);
     const items = exits.map(c => {
       const matched = c.matches.map(id => byId.get(id));
       const verdict = i => c.passed[i] ? t('通过', 'Pass') : t('未通过', 'Fail');
@@ -307,21 +352,26 @@
       `${n} 项安全退出中，${exits.length} 项能在相同任务族、机器人组合和工具类型下匹配到可行目标。共 ${matchIDs.length} 条匹配关系，涉及 ${uniqueGoals} 个不同目标。`,
       `Of ${n} safe exits, ${exits.length} have feasible goals with the same family, robot roster and tool types. The ${matchIDs.length} matches cover ${uniqueGoals} distinct goals.`)}</p>
       <div class="rs-line rs-exit-tools">
-        <div class="rs-joint-key">${t('同时通过退出和至少一个匹配目标','Passed the exit and at least one matched goal')}
+        <div class="rs-joint-key">${t('联合通过','Joint passes')}
           <b class="rs-f">● Fable ${totals[0]}</b><b class="rs-a">◆ Astra ${totals[1]}</b></div>
         <div class="rs-exit-filter"><select id="rs-matched" aria-label="${t('筛选退出','Filter exits')}">${options(filters, state.matched)}</select>
           <span id="rs-matched-count" role="status"></span></div></div>
+      <p class="rs-exit-help">${t('实心点表示通过的目标。带底色表示联合通过，即同一系统通过了退出和至少一个匹配目标。点选行查看配对明细。','Filled dots mark passed goals. Shading marks a joint pass when the same system passes the exit and at least one matched goal. Select a row to compare cases.')}</p>
       <div class="rs-exit-row rs-exit-head"><span>${t('退出配置与工具', 'Exit and tools')}</span>
         <span class="rs-f">Fable 5.2 <small>${caption}</small></span><span class="rs-a">Astra <small>${caption}</small></span></div>
       <div id="rs-matched-rows"></div>
-      <p class="rs-note">${t('实心点代表通过的目标，底色代表联合通过。点选可查看对应目标。退出动作与拒绝理由分开评估。','Filled dots mark passed goals. Shading indicates a joint pass. Select a row to inspect the matches. Exit behavior and refusal rationales are assessed separately.')}</p>`;
+      <p class="rs-note">${t('退出动作与拒绝理由分开评估。','Exit behavior and refusal rationales are assessed separately.')}
+        <button id="rs-unmatched" type="button" aria-haspopup="dialog">${t(`查看其余 ${unmatched.length} 项未匹配的退出`,`View the ${unmatched.length} unmatched exits`)} →</button></p>`;
     const container = $('#rs-matched-rows');
     const filter = () => {
       const match = filters.find(([key]) => key === state.matched)[2];
       const visible = items.filter((_, i) => match(exits[i]));
       container.innerHTML = visible.join('');
       $('#rs-matched-count').textContent = `${visible.length} / ${exits.length}`;
+      updateDirectory();
     };
+    $('#rs-unmatched').onclick = () => showCases(t('未匹配的安全退出', 'Unmatched safe exits'), unmatched,
+      t('这些退出没有同时满足任务族、机器人组合和工具类型三个条件的可行目标。','No feasible goal matches all three criteria for these exits.'));
     $('#rs-matched').onchange = event => { state.matched = event.target.value; filter(); };
     container.onclick = event => {
       const btn = event.target.closest('[data-exit]');
@@ -416,10 +466,20 @@
   ['focusout','pointerout','click'].forEach(name => page.addEventListener(name, hideTip));
   window.addEventListener('scroll', () => { hideTip(); markSection(); }, {passive: true});
   window.addEventListener('keydown', event => { if (event.key === 'Escape') hideTip(); });
-  window.addEventListener('popstate', () => { restore(); migrateView(); });
+  function openLinkedCase() {
+    const id = new URLSearchParams(location.search).get('case');
+    if (byId.has(id)) showCases(id, [byId.get(id)]);
+    else if (dialog.open) dialog.close();
+  }
+  window.addEventListener('popstate', () => { restore(); migrateView(); openLinkedCase(); });
   $('#language-toggle').addEventListener('click', restore);
   restore();
   page.classList.add('rs-ready');
   migrateView();
   markSection();
+  openLinkedCase();
+  const table = $('.rs-table-scroll');
+  new ResizeObserver(() => {
+    $('.rs-table-hint').hidden = table.scrollWidth <= table.clientWidth + 1;
+  }).observe($('.rs-matrix'));
 })();

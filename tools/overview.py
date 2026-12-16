@@ -115,12 +115,12 @@ def overview(site):
     cards = ''.join(f'''<article class="rq-preview">
         <a class="rq-photo" data-local href="{site.local(site.family_url('H1')+'#'+rid)}"><img src="{site.asset('assets/h1-'+key+'.webp')}" alt="" loading="lazy" width="1440" height="936"><small>▶ {rid} · {tr('录像','Replay')}</small></a>
         <a data-local href="{site.local(f'research.html#rq{i}')}"><h3><b>RQ{i}</b>{tr(zh,en)}</h3>{tr(body,text,'p')}</a></article>''' for i,(key,rid,zh,en,body,text) in enumerate(questions,1))
-    body = f'''<section class="wrap opening"><div>
+    body = f'''<div class="opening-band"><section class="wrap opening"><div>
         <p class="eyebrow">{tr('具身推理与工具使用','Embodied reasoning')}</p>
         <h1 lang="en">{site.e(site.NAME)} <span>{site.e(site.CONFIG['paper_subtitle'])}</span></h1>
-        {tr('机器人知道自己的能力边界吗？在物理仿真中，智能体编写控制代码，选择工具，针对不同机器人调整动作，并在目标不可行时安全退出。','Does a robot know its own limits? In physics simulation, a coding agent chooses tools, adapts its plan to the robot it controls and must exit safely when a goal is impossible.','p','class="lead"')}
+        {tr(site.CONFIG['intro_zh'],site.CONFIG['intro_en'],'p','class="lead"')}
         <div class="hero-actions">{link('benchmark.html','探索基准设计','Explore the benchmark','button')}{link('results.html','查看实验结果','View results','button secondary')}</div>
-      </div>{stage_view(site)}</section>
+      </div>{stage_view(site)}</section></div>
       <div class="wrap fact-row">{stats}</div>
       <section class="wrap questions-preview"><div class="section-head"><div><p class="eyebrow">RESEARCH QUESTIONS</p>
       {tr('同一个取箱目标，三种判断','One goal, three decisions','h2')}</div>
@@ -128,7 +128,7 @@ def overview(site):
       <div class="rq-previews">{cards}</div></section>
       <section class="wheel-band"><div class="wrap">{wheel(site)}</div></section>
       <section class="section" id="categories"><div class="wrap"><div class="section-head"><div><p class="eyebrow">REFERENCE RUNS</p>
-        {tr('任务图集','Task gallery','h2')}</div>{link('tasks/search.html','查找具体任务','Find a specific task')}</div>
-        {site.family_gallery()}{site.gallery_note()}</div></section>{site.cta()}'''
+        {tr('参考演示','Reference runs','h2')}</div>{link('tasks/','完整任务图集','Full task gallery')}</div>
+        {site.family_gallery(featured=True)}{site.gallery_note()}</div></section>{site.cta()}'''
     site.page('index.html',site.PAPER_TITLE,site.PAPER_TITLE,site.CONFIG['intro_zh'],body,
               active='home',image=site.BASE+'assets/h1-grasp.webp')

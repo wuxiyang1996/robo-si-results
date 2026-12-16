@@ -17,9 +17,9 @@ This repository hosts the bilingual RoboScopeBench site and reference videos. Th
 - [运行与评分 / Execution guide](https://wuxiyang1996.github.io/robo-si-results/guide.html)
 - [完整安装、环境恢复与 agent 测试手册](https://github.com/wuxiyang1996/robo-si/blob/main/doc/hf-246/README-zh.md)（需要仓库权限；HF 下载另需数据集权限）
 
-The gallery contains **246 unique reference recordings covering 247 public configurations**, organized into six categories and 30 research task families. Twenty-nine families have videos; F3 remains paused. Videos are encoded at 8× and play at the browser's normal rate.
+The site presents **246 recorded configurations across 29 families and six categories**. The original download lists 247 public configuration IDs. The paused F3 design remains in the source catalog. Videos are encoded at 8× and play at the browser's normal rate.
 
-Select a gallery poster to play its representative video in place, or use the separate family link to browse variants. Videos support inline controls and fullscreen, use same-origin MP4 URLs, and are prepared from the selected Nyx originals at up to 1080p. Native 720p recordings retain their original resolution.
+Start with one demo per category on the homepage or browse all 29 families in the gallery. Each configuration links to the five measured scores on the results page. Videos support inline controls and fullscreen, use same-origin MP4 URLs, and are prepared from the selected Nyx originals at up to 1080p. Native 720p recordings retain their original resolution.
 
 Each of the 246 tasks lists its embodiment, tools, task features and applicable difficulty levels. A task that tests both a basic action and independent planning appears under both L1 and L2. A bilingual note explains each tag using the original scene. The 14 original tool-scene layers appear separately.
 

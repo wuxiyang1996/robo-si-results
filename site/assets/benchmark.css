@@ -1,5 +1,16 @@
 /* Benchmark navigation and task atlas. */
 [data-page="benchmark"]{--orange:#b94823}
+.bm-hero{display:grid;grid-template-columns:1.45fr 1fr;gap:8%;align-items:center}
+.bm-hero .lead{margin:0;font-size:1rem}
+.bm-hero h1{margin-bottom:14px}
+.bm-totals{font-size:.93rem;color:var(--muted)}
+.bm-totals strong{font:600 2.3rem/1.25 var(--serif);margin-right:10px;color:var(--ink)}
+.bm-totals>div:last-child{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bm-total-bar{height:12px;overflow:hidden;background:var(--orange);margin:13px 0 8px;border-radius:4px}
+.bm-total-bar i{display:block;height:100%;background:var(--wine);border-right:3px solid var(--paper)}
+.bm-totals a{color:var(--wine);font-weight:500}
+.bm-totals a+a{color:var(--orange)}
+.bm-totals a:hover{text-decoration:underline;text-underline-offset:4px}
 .bm-nav{position:sticky;top:74px;z-index:15;background:var(--paper);border-block:1px solid var(--line)}
 .bm-nav .wrap{display:flex;gap:clamp(15px,3.4vw,45px)}
 .bm-nav a{padding:14px 0 12px;font-size:.93rem;font-weight:500;white-space:nowrap;border-bottom:3px solid transparent}
@@ -62,6 +73,10 @@
   .bm-rows button{grid-template-columns:43px 72px auto 28px 25px;gap:8px;font-size:.85rem}
 }
 @media(max-width:820px){
+  .bm-hero{grid-template-columns:1fr;gap:18px}
+  .bm-totals{font-size:.84rem}
+  .bm-totals strong{font-size:1.65rem}
+  .bm-total-bar{height:9px;margin:7px 0}
   .bm-split,.bm-matches{grid-template-columns:1fr}
   #atlas-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .bm-nav .wrap{gap:8px;justify-content:space-between}

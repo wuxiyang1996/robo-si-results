@@ -1,0 +1,58 @@
+/* Installation guide */
+[data-page=guide] .page-hero{padding-bottom:40px}
+[data-page=guide] .page-hero h1{font-size:clamp(2rem,3.55vw,3.4rem);margin-bottom:14px}
+[data-page=guide] .page-hero .lead{max-width:860px;margin-bottom:21px;font-size:1.03rem;line-height:1.8}
+.guide-start,.guide-end{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.guide-start .text-link{margin-left:9px}
+.guide-end{justify-content:space-between}
+.document-layout{grid-template-columns:225px minmax(0,1fr);gap:clamp(28px,4vw,60px);padding-top:31px;border-top:1px solid var(--line)}
+.document-toc{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0 0 0 12px;border-left:1px solid var(--line);border-bottom:0;top:100px;max-height:calc(100vh - 133px);overflow:auto}
+.document-toc a{font-size:.89rem;padding:8px 12px;color:var(--muted);line-height:1.48;border-radius:7px}
+.document-toc a:hover,.document-toc a[aria-current=location]{color:var(--wine);background:var(--wine-light)}
+.document-toc a[aria-current=location]{font-weight:600}
+.document-section{padding:4px 0 36px;margin:0 0 34px}
+.document-section h2{font-size:clamp(1.45rem,2.4vw,2.02rem);margin-bottom:13px}
+.document-section p,.document-section li,.document-section .document-list{font-size:1rem;line-height:1.82;overflow-wrap:anywhere}
+.document-section .resource-links{gap:8px;align-items:center}
+.resource-links a{background:white;border:1px solid var(--line);border-radius:8px;font-size:.875rem;padding:7px 11px;font-weight:500}
+.resource-links a:hover{border-color:var(--wine);background:#f3f8f6}
+.document-section .code-example{background:#112837;border:1px solid #193844;border-radius:12px;margin:18px 0;color:#e0f3f3;overflow:hidden}
+.code-example .code-heading{border:0;border-bottom:1px solid #39505f;background:#1c3748;color:#b2cbcf;padding:8px 15px}
+.code-heading button{border-radius:6px;border:1px solid #77979c;background:none;color:#f1fbf9;padding:4px 10px;font-size:.825rem}
+.code-heading button:hover{background:#315365}
+.code-example pre,.code-example code{background:none;color:#e8f5f6;font:normal .9rem/1.83 var(--mono);tab-size:4}
+.code-example pre{padding:16px 19px;scrollbar-color:#617d8a #112837}
+.code-example pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+.code-example pre:focus-visible{outline:2px solid #9be1d4;outline-offset:-3px}
+.code-example .copy-status{color:#a4ece3;font-size:.85rem}
+.code-example .copy-status:empty{display:none}
+.document-note{border-left:3px solid #0e8a78;margin:18px 0;padding:14px 19px}
+.document-note p{font-size:.94rem;color:#28534e}
+.table-scroll{border:1px solid var(--line);border-radius:12px;overflow-x:auto;background:white}
+.document-table td,.document-table th{font-size:.93rem;line-height:1.65;border-color:var(--line);padding:12px 14px}
+.document-table td:first-child{font-weight:500;color:#284755}
+.document-table tbody tr:nth-child(even){background:#f6f9f8}
+.guide-extra{background:#f2f6f4;padding:0 18px;border-radius:10px;border:1px solid var(--line);margin:20px 0 0;overflow-wrap:anywhere}
+.guide-extra summary{cursor:pointer;color:#1c524d;font-weight:600;line-height:1.5;font-size:.98rem;padding:14px 0}
+.guide-extra[open] summary{margin-bottom:12px;border-bottom:1px solid var(--line)}
+.guide-extra[open]{padding-bottom:8px}
+@media(max-width:960px){
+ .document-layout{grid-template-columns:172px minmax(0,1fr);gap:21px}
+ .document-toc{padding-left:8px;top:24px;position:sticky;max-height:calc(100vh - 45px)}
+ .document-toc a{padding:7px;font-size:.85rem}
+}
+@media(max-width:760px){
+ .document-layout{display:block;padding-top:20px}
+ .document-toc{display:grid;grid-template-columns:1fr 1fr;gap:5px;position:static;margin:0 0 30px;border:0;padding:0;max-height:none}
+ .document-toc a{display:flex;align-items:center;background:#eef3f1;font-size:.82rem;min-height:42px;padding:7px 10px}
+ .guide-start .button{font-size:.86rem;min-height:44px;padding:7px 12px}
+ .guide-start .text-link{margin-left:0}
+ .guide-start{gap:8px 10px}
+ [data-page=guide] .page-hero{padding-bottom:25px}
+ .document-section p,.document-section li,.document-section .document-list{font-size:.95rem}
+ .guide-extra{padding-inline:12px}
+ .document-table td,.document-table th{font-size:.87rem;padding:10px 12px}
+ .code-example pre,.code-example code{font-size:.82rem}
+ .code-example pre{padding:12px}
+ .resource-links a{font-size:.82rem}
+}

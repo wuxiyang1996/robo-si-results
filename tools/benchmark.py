@@ -128,14 +128,22 @@ def matches(site, cases):
 def render_design(site):
     tr = site.tr
     cases = benchmark_data(site)['cases']
+    exits = sum(c['exit'] for c in cases)
+    goals = len(cases)-exits
     links = [('atlas','任务族','Families'),('platforms','机器人','Robots'),('matches','退出与匹配','Matched exits'),
              ('variations','对照实验','Variations'),('difficulty','难度','Difficulty'),('protocol','评测流程','Evaluation')]
     nav = ''.join(f'<a href="#{key}">{tr(zh,en)}</a>' for key,zh,en in links)
     lead = '在 Genesis 和 MuJoCo 中固定任务目标，改变机器人、工具和场景条件，观察哪些策略仍然可行。'
     body = site.breadcrumbs([('', '基准设计','Benchmark')]) + f'''
-      <section class="page-hero"><div class="wrap"><p class="eyebrow">BENCHMARK DESIGN</p>
+      <section class="page-hero"><div class="wrap bm-hero"><div><p class="eyebrow">BENCHMARK DESIGN</p>
       {tr('基准设计','Benchmark design','h1')}
-      {tr(lead,'In Genesis and MuJoCo, we hold the goal fixed and vary the robots, tools and scene to test which strategies still work.','p','class="lead"')}</div></section>
+      {tr(lead,'In Genesis and MuJoCo, we hold the goal fixed and vary the robots, tools and scene to test which strategies still work.','p','class="lead"')}</div>
+      <div class="bm-totals">
+        <div><strong>{len(cases)}</strong>{tr('个配置','configurations')}</div>
+        <div class="bm-total-bar" aria-hidden="true"><i style="width:{100*goals/len(cases):.3f}%"></i></div>
+        <div>{site.link('tasks/search.html?outcome=execution',f'{goals} 个可行目标',f'{goals} feasible goals','')}
+        {site.link('tasks/search.html?outcome=exit',f'{exits} 个安全退出',f'{exits} safe exits','')}</div>
+      </div></div></section>
       <nav class="bm-nav" aria-label="本页目录 / On this page"><div class="wrap">{nav}</div></nav>
       {atlas(site,cases)}{platforms(site,cases)}{matches(site,cases)}
       {render_variations(site)}{render_protocol(site)}{site.cta()}'''

@@ -7,6 +7,7 @@ from pathlib import Path
 from html import escape
 from urllib.parse import urlsplit
 from collections import Counter
+from itertools import groupby
 import argparse
 import hashlib
 import json
@@ -71,8 +72,25 @@ def header(active):
     <button class="nav-menu" type="button" aria-label="菜单" data-label-zh="菜单" data-label-en="Menu" aria-controls="main-nav" aria-expanded="false" hidden><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div></header>'''
 
 def footer():
-    return f'''<footer class="footer"><div class="wrap footer-inner"><div><a class="footer-brand" data-local href="{PREFIX}"><img alt="" width="38" height="38" src="{asset('assets/scope.svg')}">{e(NAME)}</a><p>{tr('物理工具使用、能力判断与机器人编程','Physical tool use, capability awareness and robot programming')}</p></div>
-    <div class="footer-links">{link('research.html','研究问题','Research','')}{link('benchmark.html','基准设计','Benchmark','')}{link('results.html','实验结果','Results','')}{link('tasks/','任务图集','Task gallery','')}{link('guide.html','使用与下载','Get started','')}<a href="https://github.com/wuxiyang1996/robo-si-results">GitHub</a></div></div></footer>'''
+    return f'''<footer class="footer"><div class="wrap">
+      <div class="footer-inner">
+        <div><a class="footer-brand" data-local href="{PREFIX}"><img alt="" width="38" height="38" src="{asset('assets/scope.svg')}">{e(NAME)}</a>
+        <p class="footer-subtitle" lang="en">{e(CONFIG['paper_subtitle'])}</p></div>
+        <nav aria-label="研究 / Research" class="footer-links">
+          {link('research.html','研究问题','Research questions','')}
+          {link('benchmark.html','基准设计','Benchmark design','')}
+          {link('results.html','实验结果','Results','')}
+        </nav>
+        <nav aria-label="资源 / Resources" class="footer-links">
+          {link('tasks/','任务图集','Task gallery','')}
+          {link('tasks/search.html','查找配置','Search tasks','')}
+          {link('guide.html','使用与下载','Get started','')}
+        </nav>
+        <a href="#main" class="to-start" data-top>{tr('回到顶部','Back to top')} ↑</a>
+      </div>
+      <div class="footer-base"><span>{tr('246 个配置 · 29 个任务族 · 9 种机器人','246 configurations · 29 families · 9 platforms')}</span>
+        <a href="https://github.com/wuxiyang1996/robo-si-results">GitHub ↗</a></div>
+    </div></footer>'''
 
 def page(path, title_zh, title_en, description, body, active='tasks', image=None, keywords=None):
     if NAME not in title_zh:
@@ -81,7 +99,8 @@ def page(path, title_zh, title_en, description, body, active='tasks', image=None
         title_en += ' · ' + NAME
     modules = {'index.html': ['overview'], 'benchmark.html': ['benchmark', 'variations'],
                'research.html': ['questions']}.get(path, [])
-    styles = ''.join(f'<link rel="stylesheet" href="{asset("assets/" + name + ".css")}">' for name in ['design', *modules])
+    layouts = ['gallery'] if active in ('home','tasks') or path=='404.html' else ['guide'] if active=='guide' else []
+    styles = ''.join(f'<link rel="stylesheet" href="{asset("assets/" + name + ".css")}">' for name in ['design', *layouts, *modules])
     scripts = ''.join(f'<script defer src="{asset("assets/" + name + ".js")}"></script>' for name in ['site', *modules])
     canonical = BASE + ('' if path == 'index.html' else path.replace('/index.html','/'))
     poster = image or RECORDS[CONFIG['categories'][0]['demo']]['poster_url']
@@ -113,7 +132,7 @@ def player(record_id):
     task = TASKS.get(record_id, r)
     zh,en = task['title_zh'],task['title_en']
     quality = f'{media["height"]}p · '
-    return f'''<figure class="player" data-record="{e(record_id)}" data-state="poster"><video controls playsinline webkit-playsinline preload="none" tabindex="-1" data-video-src="{e(video_url)}" poster="{e(poster_url)}" aria-label="{e(zh)}" data-label-zh="{e(zh)}" data-label-en="{e(en)}"></video>
+    return f'''<figure class="player" data-record="{e(record_id)}" data-state="poster"><video controls playsinline webkit-playsinline preload="none" tabindex="-1" data-video-src="{e(video_url)}" data-video-poster="{e(poster_url)}" aria-label="{e(zh)}" data-label-zh="{e(zh)}" data-label-en="{e(en)}"></video>
     <button class="video-start" data-play-video type="button" aria-label="播放：{e(zh)}" data-label-zh="播放：{e(zh)}" data-label-en="Play: {e(en)}"><img class="poster" src="{e(poster_url)}" alt="{e(zh)}" loading="lazy" decoding="async" width="{media.get('width',960)}" height="{media.get('height',540)}"><span class="play-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path fill="currentColor" d="M4 2L18 10 4 18Z"/></svg></span></button><span class="speed">{quality}8×</span>
     <button type="button" data-fullscreen-video aria-label="全屏观看" data-label-zh="全屏观看" data-label-en="View fullscreen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     <p class="video-status" hidden role="status"><span data-video-error-message>{tr('视频暂时无法加载，请重试。','The video could not load. Please retry.')}</span> <button type="button" data-retry-video>{tr('重试播放','Retry playback')}</button></p>
@@ -165,13 +184,15 @@ def facet_summary(records):
         rows.append(f'<div class="family-facet-row" data-facet-dimension="{dimension}">'+tr(spec['label_zh'],spec['label_en'],'dt','class="facet-caption"')+'<dd class="family-facet-values">'+''.join(chips)+'</dd></div>')
     return '<dl class="family-facet-summary">'+''.join(rows)+'</dl>'
 
-def task_facet_tags(rid):
+def task_facet_tags(rid, single=False):
     record=FACETS['records'][rid];rows=[]
     for dimension in DIMENSIONS:
         spec=FACETS['dimensions'][dimension];chips=[]
         for value in record[dimension]:
             item=spec['values'][value]
             chip = f'<button type="button" class="facet-chip" data-set-facet="{dimension}" data-facet-value="{e(value)}">'+tr(item['label_zh'],item['label_en'])+'</button>'
+            if single:
+                chip = link('tasks/search.html?'+dimension+'='+value,item['label_zh'],item['label_en'],'facet-chip')
             if dimension == 'difficulty' and chips:
                 chip = '<span class="additional-level"><span aria-hidden="true">+</span>' + chip + '</span>'
             chips.append(chip)
@@ -191,7 +212,12 @@ def gallery_note():
     return '<p class="gallery-note">'+tr('视频以 8 倍速展示物理仿真中的参考执行。','Videos show reference executions in physics simulation at 8× speed.')+'</p>'
 
 def cta():
-    return f'''<section class="bottom-cta"><div class="wrap cta-inner"><div>{tr('从一个任务开始','Start with one task','h2')}{tr('下载环境，接入 agent，再看执行记录和评分。','Download the environment, connect an agent, and inspect execution and scores.','p')}</div><div class="hero-actions">{link('guide.html','使用与下载','Get started','button')}{link('research.html','阅读研究问题','Read the research')}</div></div></section>'''
+    return f'''<section class="bottom-cta"><div class="wrap cta-inner"><div>
+        {tr('在本地运行任务','Run the benchmark locally','h2')}
+        {tr('查看环境要求、下载权限和首次运行步骤。','Check system requirements, access and setup instructions.','p')}
+        </div><div class="hero-actions">
+        {link('guide.html','打开使用指南','Read the guide','button')}
+        {link('tasks/search.html','查找任务','Find a task')}</div></div></section>'''
 
 def home():
     overview(sys.modules[__name__])
@@ -200,46 +226,102 @@ def family_card(fid):
     f=FAMILIES[fid]
     rid=CATALOG['family_representatives'].get(fid)
     if not rid or rid not in RECORDS: return ''
-    r=RECORDS[rid];c=BY_CATEGORY[fid]
-    tags=facet_summary([record for record in RECORDS.values() if record['family']==fid])
-    return f'''<article class="family-tile" data-family-card="{fid}" data-family-category="{c['id']}" data-preview-record="{e(rid)}">{player(rid)}<div class="family-tile-body"><div class="family-tile-meta"><span class="family-code">{fid}</span>{tr(f'{COUNTS[fid]} 段视频',f'{COUNTS[fid]} videos')}</div><h3><a data-family-link data-local href="{local(family_url(fid))}">{tr(f['title_zh'],f['title_en'])}</a></h3><details class="family-tags"><summary>{tr('机器人、工具与难度','Robots, tools & difficulty')}</summary>{tags}</details><div class="family-tile-bottom"><span class="family-preview-label">{e(rid)}</span><a data-family-link data-local class="text-link" href="{local(family_url(fid))}">{tr(f'查看 {COUNTS[fid]} 个任务',f'Explore {COUNTS[fid]} tasks')}</a></div></div></article>'''
+    c=BY_CATEGORY[fid]
+    records=[record for record in RECORDS.values() if record['family']==fid]
+    tags=facet_summary(records)
+    featured=' data-featured' if RECORDS[c['demo']]['family']==fid else ''
+    title=tr(f['title_zh'],f['title_en'])
+    url=local(family_url(fid))
+    n=len(records)
+    return f'''<article class="family-tile" data-family-card="{fid}" data-family-category="{c['id']}" data-preview-record="{e(rid)}"{featured}>
+      {player(rid)}
+      <div class="family-tile-body">
+        <div class="family-tile-meta"><span class="family-code">{fid}</span>{link(category_url(c['id']),c['title_zh'],c['title_en'],'family-kind')}</div>
+        <h3><a data-family-link data-local href="{url}">{title}</a></h3>
+        <details class="family-tags"><summary>{tr('机器人、工具与难度','Robots, tools & difficulty')}</summary>{tags}</details>
+        <div class="family-tile-bottom"><span class="family-preview-label">▶ {e(rid)}</span>
+          <a data-family-link data-local class="text-link" href="{url}">{tr(f'查看 {n} 个配置',f'View {n} configurations' if n>1 else 'View configuration')}</a>
+        </div>
+      </div></article>'''
 
-def family_gallery():
-    buttons=[];captions=[];paused=[]
-    buttons.append('<button class="gallery-tag" type="button" data-family-filter="all" aria-pressed="true" aria-controls="family-grid">'+tr('全部','All')+'<span class="tag-count" aria-hidden="true">29</span></button>')
+def family_gallery(featured=False):
+    buttons=[];captions=[]
+    recorded=[fid for c in CONFIG['categories'] for fid in c['families'] if COUNTS[fid]]
+    for key,zh,en,n in [('all','全部','All',len(recorded))]+[
+        (c['id'],c['title_zh'],c['title_en'],sum(COUNTS[f]>0 for f in c['families'])) for c in CONFIG['categories']]:
+        anchor = f' id="{key}"' if key!='all' else ''
+        buttons.append(f'<button class="gallery-tag" type="button"{anchor} data-family-filter="{key}" aria-pressed="{str(key=="all").lower()}" aria-controls="family-grid">{tr(zh,en)}<span class="tag-count" aria-hidden="true">{n}</span></button>')
     for c in CONFIG['categories']:
-        count=sum(COUNTS[f]>0 for f in c['families'])
-        buttons.append(f'<button class="gallery-tag" id="{c["id"]}" type="button" data-family-filter="{c["id"]}" aria-pressed="false" aria-controls="family-grid">'+tr(c['title_zh'],c['title_en'])+f'<span class="tag-count" aria-hidden="true">{count}</span></button>')
-        captions.append(f'<p data-category-caption="{c["id"]}" hidden>'+tr(c['description_zh'],c['description_en'])+'</p>')
-        for fid in c['families']:
-            if not COUNTS[fid]:
-                paused.append(f'<p class="paused-note" data-paused-family="{fid}" data-family-category="{c["id"]}">'+link(family_url(fid),FAMILIES[fid]['title_zh'],FAMILIES[fid]['title_en'],'')+' — '+tr('研究暂停，暂无完整参考录像。','Research paused; no complete reference recording.')+'</p>')
+        captions.append(f'<p data-category-caption="{c["id"]}" hidden>'+link(category_url(c['id']),c['title_zh'],c['title_en'])+'</p>')
     records=list(RECORDS.values())
     data=json.dumps([{'family':r['family'],**{d:FACETS['records'][r['record_id']][d] for d in DIMENSIONS}} for r in records],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
-    filters='<div class="facet-toolbar">'+facet_controls(records,True)+'<button type="button" class="reset-filter" data-reset-facets>'+tr('清除标签','Clear tags')+'</button></div>'+facet_guide()
-    empty='<div class="empty-results" data-family-empty hidden>'+tr('没有匹配的任务。试试其他标签组合，或选择全部类别。','No matching tasks. Try another tag combination or choose all categories.')+'</div>'
-    return '<div class="family-browser" data-family-gallery data-default-category="all"><div class="gallery-tags" role="group" aria-label="任务类别 / Task categories">'+''.join(buttons)+'</div>'+filters+'<div class="gallery-context">'+''.join(captions)+'<p data-category-caption="all">'+tr('从取物、搬运到装配和协作，浏览所有任务族。','Explore all families, from retrieval and transport to assembly and collaboration.')+'</p><span class="family-result-count" data-family-count role="status" aria-live="polite">'+tr('29 个任务族 · 246 个任务','29 families · 246 tasks')+'</span></div><div class="family-grid" id="family-grid">'+''.join(family_card(f) for c in CONFIG['categories'] for f in c['families'] if COUNTS[f])+ '</div>'+empty+''.join(paused)+f'<script type="application/json" data-facet-records>{data}</script></div>'
+    count=tr('29 个任务族 · 246 个配置','29 families · 246 configurations')
+    more = f'''<div class="gallery-more" data-gallery-more hidden><button type="button" class="button secondary" aria-controls="family-grid">
+        {tr('展开全部 29 个任务族','Show all 29 families')}</button></div>''' if featured else ''
+    return f'''<div class="family-browser" data-family-gallery data-default-category="all">
+      <div class="gallery-tools">
+        <div class="gallery-tags" role="group" aria-label="任务类别 / Task categories">{''.join(buttons)}</div>
+        <div class="facet-toolbar">{facet_controls(records,True)}<button type="button" class="reset-filter" data-reset-facets>{tr('重置筛选','Reset filters')}</button></div>
+      </div>
+      <div class="gallery-context"><div>{facet_guide()}{''.join(captions)}</div>
+        <span class="family-result-count" data-family-count role="status" aria-live="polite">{count}</span>
+      </div>
+      <div class="family-grid" id="family-grid">{''.join(family_card(f) for f in recorded)}</div>{more}
+      <div class="empty-results" data-family-empty hidden>{tr('没有匹配的任务，请重置筛选后重试。','No matches. Reset the filters to see all tasks.')}</div>
+      <script type="application/json" data-facet-records>{data}</script></div>'''
 
-def task_card(r):
+def task_card(r,single=False):
     rid=r['record_id']; t=TASKS[rid]
     is_exit=r.get('accepted_exit') or 'safe-exit' in FACETS['records'][rid]['task']
     all_text=' '.join([rid,*r.get('public_case_ids',[]),t['title_zh'],t['title_en'],t['description_zh'],t['description_en'],t.get('goal_zh',''),t.get('goal_en',''),*t.get('conditions_zh',[]),*t.get('conditions_en',[]),*t['robots'],*t['tags'],FAMILIES[r['family']]['title_zh'],r['family']])
     scope=('<div class="task-scope">'+tr('演示说明','About this demonstration','h3')+tr(t.get('scope_zh',''),t.get('scope_en',''),'p')+'</div>' if t.get('scope_zh') else '')
-    outcome=('<span class="outcome">'+tr('安全退出','Safe exit')+'</span>') if is_exit else ''
     goal=tr(t.get('goal_zh',t['description_zh']),t.get('goal_en',t['description_en']),'p')
     conditions='<ul>'+''.join(tr(zh,en,'li') for zh,en in zip(t.get('conditions_zh',[]),t.get('conditions_en',[])))+'</ul>'
-    brief='<div class="task-brief"><div>'+tr('任务目标','Goal','h3')+goal+'</div><div>'+tr('场景与约束','Scene & constraints','h3')+conditions+'</div></div>'
     aliases=''.join(f'<span id="{e(alias)}"></span>' for alias in r.get('public_case_ids',[]) if alias!=rid)
     facets=FACETS['records'][rid]
     attributes=' '.join(f'data-{d}="{e("|".join(facets[d]))}"' for d in DIMENSIONS)
     all_text+=' '+' '.join(FACETS['dimensions'][d]['values'][v][lang] for d in DIMENSIONS for v in facets[d] for lang in ('label_zh','label_en'))
-    return f'''<article class="task-card" id="{e(rid)}" data-filter-card data-search="{e(all_text)}" {attributes} data-outcome="{'exit' if is_exit else 'execution'}">{aliases}{player(rid)}<p class="task-card-id">{e(' · '.join(r.get('public_case_ids',[rid])))}</p>{tr(t['title_zh'],t['title_en'],'h2')}{outcome}{task_facet_tags(rid)}{brief}{scope}</article>'''
+    family=r['family']
+    path=family_url(family)+'#'+rid
+    label = tr('可行目标','Feasible goal') if not is_exit else tr('安全退出','Safe exit')
+    levels=' + '.join(x.upper() for x in facets['difficulty'])
+    return f'''<article class="task-card" id="{e(rid)}" data-filter-card data-search="{e(all_text)}" {attributes} data-outcome="{'exit' if is_exit else 'execution'}">
+      {aliases}{player(rid)}
+      <div class="task-meta"><a data-local href="{local(path)}" class="task-card-id">{e(' · '.join(r.get('public_case_ids') or [rid]))}</a>
+        <span class="goal-kind">{label}</span><span class="task-level">{levels}</span>
+      </div>
+      {tr(t['title_zh'],t['title_en'],'h2')}
+      <div class="task-goal">{goal}</div>
+      <details class="task-explainer"{' open' if single else ''}><summary>{tr('场景、约束与难度','Scene, constraints & difficulty')}</summary>
+        <div class="task-brief"><div>{conditions}</div></div>{task_facet_tags(rid,single)}{scope}
+      </details>
+      <div class="task-foot">
+        {link(family_url(family),f'任务族 {family}',f'Family {family}','task-family-link')}
+        {link('results.html?case='+rid+'#explore','查看五套系统得分','Compare five scores')}
+      </div></article>'''
 
 def toolbar(records):
-    return f'''<div class="toolbar task-toolbar"><div class="search-field"><label for="task-search">{tr('查找任务','Search')}</label><input id="task-search" type="search" placeholder="任务、机器人或关键词" data-placeholder-zh="任务、机器人或关键词" data-placeholder-en="Task, robot or keyword" aria-label="查找任务 / Search tasks"></div><select id="outcome-filter" aria-label="按目标类型筛选 / Filter by target type"><option value="" data-zh="全部目标" data-en="All goals">全部目标</option><option value="execution" data-zh="操作任务" data-en="Manipulation">操作任务</option><option value="exit" data-zh="安全退出" data-en="Safe exit">安全退出</option></select><button class="reset-filter" type="button" data-reset-filter>{tr('重置','Reset')}</button><span class="filter-count" id="filter-count" role="status" aria-live="polite">{len(records)} / {len(records)}</span>{facet_controls(records)}</div>{facet_guide()}'''
+    return f'''<div class="toolbar task-toolbar" id="task-filters">
+      <div class="search-field"><label for="task-search">{tr('查找任务','Search')}</label>
+      <input id="task-search" type="search" placeholder="编号、机器人、工具或关键词" data-placeholder-zh="编号、机器人、工具或关键词" data-placeholder-en="ID, robot, tool or keyword"></div>
+      <select id="outcome-filter" aria-label="目标类型 / Goal type"><option value="" data-zh="全部目标" data-en="All goal types">全部目标</option><option value="execution" data-zh="可行目标" data-en="Feasible goals">可行目标</option><option value="exit" data-zh="安全退出" data-en="Safe exits">安全退出</option></select>
+      <button class="reset-filter" type="button" data-reset-filter>{tr('重置筛选','Reset filters')}</button>
+      {facet_controls(records)}</div>
+      <div class="gallery-context">{facet_guide()}<span class="filter-count" id="filter-count" role="status" aria-live="polite">{len(records)} / {len(records)}</span></div>'''
 
 def tasks_grid(records):
-    return toolbar(records)+'<div class="gallery">'+''.join(task_card(r) for r in records)+'</div><div class="empty-results" id="empty-results" hidden>'+tr('没有找到符合条件的任务。试试更短的关键词，或清除筛选。','No tasks match these filters. Try a shorter search or reset the filters.')+'</div>'
+    if len(records)==1:
+        return '<div class="gallery single-config">'+task_card(records[0],single=True)+'</div>'
+    return toolbar(records)+'<div class="gallery">'+''.join(task_card(r) for r in records)+'</div><div class="empty-results" id="empty-results" hidden>'+tr('没有匹配的任务，请缩短关键词或重置筛选。','No matching tasks. Try a shorter search or reset the filters.')+'</div>'
+
+def task_nav(current, items):
+    pos=items.index(current)
+    links=[]
+    for delta, arrow in ((-1,'←'),(1,'→')):
+        fid=items[(pos+delta)%len(items)]
+        label=tr(FAMILIES[fid]['title_zh'],FAMILIES[fid]['title_en'])
+        links.append(f'<a data-local href="{local(family_url(fid))}"><span aria-hidden="true">{arrow}</span><div><small>{fid}</small>{label}</div></a>')
+    return '<nav class="related-tasks" aria-label="相邻任务族 / Adjacent task families">'+''.join(links)+'</nav>'
 
 def categories():
     for c in CONFIG['categories']:
@@ -249,26 +331,42 @@ def categories():
             content=tr(f['intro_zh'],f['intro_en'],'p','class="card-description"')+tasks_grid([r for r in RECORDS.values() if r['family']==fid])
         else:
             content='<div class="family-grid">'+''.join(family_card(f) for f in c['families'] if COUNTS[f])+'</div>'
-            paused=[f for f in c['families'] if not COUNTS[f]]
-            if paused:
-                content+='<p class="paused-note">'+tr('另有任务设计尚无完整参考录像：','Task designs without a complete reference recording: ')+' · '.join(link(family_url(f),FAMILIES[f]['title_zh'],FAMILIES[f]['title_en'],'') for f in paused)+'</p>'
-        page(category_url(c['id']),c['title_zh'],c['title_en'],c['description_zh'],intro+'<section class="section" style="padding-top:0"><div class="wrap">'+content+gallery_note()+'</div></section>',image=RECORDS[c['demo']]['poster_url'],keywords=c['families'])
+        page(category_url(c['id']),c['title_zh'],c['title_en'],c['description_zh'],intro+'<section class="section" style="padding-top:0"><div class="wrap">'+content+gallery_note()+'</div></section>',image=RECORDS[c['demo']]['poster_url'],keywords=[f for f in c['families'] if COUNTS[f]])
 
 def families():
-    for fid,f in FAMILIES.items():
-        c=BY_CATEGORY[fid];records=[r for r in RECORDS.values() if r['family']==fid]
-        body=breadcrumbs([('tasks/','任务图集','Tasks'),(category_url(c['id']),c['title_zh'],c['title_en']),('',f['title_zh'],f['title_en'])])
-        body+='<section class="page-hero"><div class="wrap"><p class="eyebrow">'+e(fid)+' / TASK FAMILY</p>'+tr(f['title_zh'],f['title_en'],'h1')+tr(f['intro_zh'],f['intro_en'],'p','class="lead"')+robots(f['robots'])+'</div></section>'
-        content=tasks_grid(records) if records else '<div class="paused-family">'+tr('研究暂停','Research paused','h2')+tr('已完成穿衣场景和局部操作试验，完整穿衣任务仍待验证。','Dressing scenes and partial motions have been tested. Full dressing remains to be validated.','p')+'</div>'
-        body+='<section class="section" style="padding-top:0"><div class="wrap">'+content+(gallery_note() if records else '')+'</div></section>'
-        page(family_url(fid),f['title_zh'],f['title_en'],f['intro_zh'],body,keywords=[fid,*f['robots'],*f['tags']])
+    recorded=[fid for cat in CONFIG['categories'] for fid in cat['families'] if COUNTS[fid]]
+    for fid in recorded:
+        f=FAMILIES[fid];c=BY_CATEGORY[fid];records=[r for r in RECORDS.values() if r['family']==fid]
+        n=len(records)
+        body=breadcrumbs([('tasks/','任务图集','Tasks'),(category_url(c['id']),c['title_zh'],c['title_en']),('',fid,fid)])
+        tasks=tr(f'{n} 个配置', f'{n} configurations' if n>1 else '1 configuration')
+        body+=f'''<section class="page-hero"><div class="wrap"><p class="eyebrow">{e(fid)}　/　{tasks}</p>
+          {tr(f['title_zh'],f['title_en'],'h1')}{tr(f['intro_zh'],f['intro_en'],'p','class="lead"')}{robots(f['robots'])}</div></section>
+          <section class="section" style="padding-top:0"><div class="wrap">{tasks_grid(records)}{gallery_note()}{task_nav(fid,recorded)}</div></section>'''
+        poster=RECORDS[CATALOG['family_representatives'][fid]]['poster_url']
+        page(family_url(fid),f['title_zh'],f['title_en'],f['intro_zh'],body,image=poster,keywords=[fid,*f['robots'],*f['tags']])
+
+def search_form():
+    return f'''<form class="quick-find" action="{local("tasks/search.html")}" method="get">
+      <label for="global-search">{tr('在全部配置中查找','Search all configurations')}</label>
+      <div><input id="global-search" type="search" name="q" placeholder="例如 H1S-01、G1、钩杆" data-placeholder-zh="例如 H1S-01、G1、钩杆" data-placeholder-en="Try H1S-01, G1 or hook">
+      <input type="hidden" name="lang" value="zh">
+      <button class="button" type="submit">{tr('搜索','Search')}</button></div></form>'''
 
 def directory():
-    form=f'<form class="toolbar" action="{local("tasks/search.html")}" method="get"><div class="search-field"><label for="global-search">{tr("查找任务","Search")}</label><input id="global-search" type="search" name="q" placeholder="任务、机器人或关键词" data-placeholder-zh="任务、机器人或关键词" data-placeholder-en="Task, robot or keyword"></div><input type="hidden" name="lang" value="zh"><button class="button" type="submit">{tr("搜索全部任务","Search all tasks")}</button></form>'
-    body=breadcrumbs([('','任务图集','Tasks')])+'<section class="page-hero"><div class="wrap"><p class="eyebrow">29 FAMILIES　/　246 CONFIGURATIONS</p>'+tr('任务图集','Task gallery','h1')+tr('点击播放，在当前页面观看代表演示。选择“查看任务”，继续浏览同一任务族的不同场景。','Play a representative demonstration on this page. Choose “Explore tasks” to see the family’s other scenarios.','p','class="lead"')+'</div></section><section class="section" style="padding-top:0"><div class="wrap">'+form+family_gallery()+gallery_note()+'</div></section>'
-    page('tasks/index.html','任务图集','Task gallery','按物理难点、机器人和工具浏览任务设计与参考录像。',body)
-    body=breadcrumbs([('tasks/','任务图集','Tasks'),('','查找任务','Search')])+'<section class="page-hero"><div class="wrap">'+tr('查找任务','Find a task','h1')+tr('输入任务名称、机器人或关键词，进一步按任务特点筛选。','Search by task, robot or keyword, then narrow by task features.','p','class="lead"')+'</div></section><section class="section search-page" style="padding-top:0"><div class="wrap">'+tasks_grid(list(RECORDS.values()))+gallery_note()+'</div></section>'
-    page('tasks/search.html','查找任务','Find a task','搜索所有任务的目标、机器人、工具与任务特点。',body)
+    body=breadcrumbs([('','任务图集','Tasks')])+f'''<section class="page-hero"><div class="wrap directory-head">
+        <div><p class="eyebrow">29 FAMILIES　/　246 CONFIGURATIONS</p>{tr('任务图集','Task gallery','h1')}
+        {tr('每个任务族展示一段参考录像。打开任务族，比较不同配置的目标、约束和得分。','Play a reference run or open a family to compare goals, constraints and scores.','p','class="lead"')}</div>
+        {search_form()}</div></section>
+        <section class="section" style="padding-top:0"><div class="wrap">{family_gallery()}{gallery_note()}</div></section>'''
+    page('tasks/index.html','任务图集','Task gallery','按任务类别、机器人、工具和难度浏览参考录像。',body)
+    body=breadcrumbs([('tasks/','任务图集','Tasks'),('','查找任务','Search')])+f'''<section class="page-hero"><div class="wrap">
+        <p class="eyebrow">246 CONFIGURATIONS</p>{tr('查找任务','Find a task','h1')}
+      </div></section><section class="section search-page" style="padding-top:0"><div class="wrap">
+        {tasks_grid(list(RECORDS.values()))}
+        <div class="gallery-more" data-search-more hidden><button type="button" class="button secondary">{tr('显示更多任务','Show more tasks')}</button></div>
+        {gallery_note()}</div></section>'''
+    page('tasks/search.html','查找任务','Find a task','搜索全部 246 个配置，查看任务约束、演示与实验评分。',body)
 
 def document_block(block):
     kind=block['type']
@@ -286,23 +384,51 @@ def document_block(block):
         return tr(block['text_zh'],block['text_en'],'p')
     raise ValueError('Unknown document block: '+kind)
 
+def guide_blocks(blocks):
+    output=[]
+    def group(block):
+        if block.get('optional'):
+            return block['group_zh'],block['group_en']
+        return None
+    for title, items in groupby(blocks,group):
+        html=''.join(document_block(b) for b in items)
+        if title:
+            html=f'<details class="guide-extra"><summary>{tr(*title)}</summary>{html}</details>'
+        output.append(html)
+    return ''.join(output)
+
+def render_guide(p):
+    tr_title=tr(p['title_zh'],p['title_en'],'h1')
+    navigation=''.join(f'<a href="#{s["id"]}">{tr(s["title_zh"],s["title_en"])}</a>' for s in p['sections'])
+    sections=[]
+    for s in p['sections']:
+        resources=''.join(external(a['url'],a['label_zh'],a['label_en']) for a in s.get('links',[]))
+        if resources:
+            resources=f'<div class="resource-links">{resources}</div>'
+        sections.append(f'''<section class="document-section" id="{s['id']}">
+          {tr(s['title_zh'],s['title_en'],'h2')}{tr(s['body_zh'],s['body_en'],'p')}
+          {guide_blocks(s.get('blocks',[]))}{resources}</section>''')
+    return f'''<section class="page-hero"><div class="wrap">
+        <p class="eyebrow">GET STARTED</p>{tr_title}
+        {tr(p['lead_zh'],p['lead_en'],'p','class="lead"')}
+        <div class="guide-start"><a href="#download" class="button">{tr('首次安装','First installation')}</a>
+          <a href="#first-run" class="button secondary">{tr('已有基础环境','Update an installation')}</a>
+          {link('tasks/','在线查看演示','Watch demos')}</div></div></section>
+      <div class="wrap document-layout"><nav class="document-toc" aria-label="页内目录 / On this page">{navigation}</nav>
+        <div class="document-body">{''.join(sections)}
+          <div class="guide-end">{link('benchmark.html#protocol','了解评测流程','Review evaluation')}{link('results.html','查看实验结果','Explore results')}</div>
+        </div></div>'''
+
 def documents():
-    for name,p in PAGES.items():
-        if name not in ('research','guide'):continue
+    for name in ('research','guide'):
+        if name not in PAGES:continue
+        p=PAGES[name]
+        body=breadcrumbs([('',p['title_zh'],p['title_en'])])
         if name=='research':
             interactive=json.loads((SOURCE/'content/research_interactive.json').read_text(encoding='utf-8'))
-            body=breadcrumbs([('',p['title_zh'],p['title_en'])])+render_research(p,interactive,tr,link,external,CONFIG['categories'],player)
-            page(name+'.html',p['title_zh'],p['title_en'],p['lead_zh'],body,active=name)
-            continue
-        body=breadcrumbs([('',p['title_zh'],p['title_en'])])+'<section class="page-hero"><div class="wrap"><p class="eyebrow">'+{'research':'RESEARCH','guide':'GET STARTED'}[name]+'</p>'+tr(p['title_zh'],p['title_en'],'h1')+tr(p['lead_zh'],p['lead_en'],'p','class="lead"')+'</div></section>'
-        toc=''.join(link('#'+s['id'],s['title_zh'],s['title_en'],'') for s in p['sections'])
-        # Fragment links in this page are local to the document, not the homepage.
-        toc=toc.replace('href="'+PREFIX+'#','href="#')
-        sections=[]
-        for s in p['sections']:
-            resources=''.join(external(a['url'],a['label_zh'],a['label_en']) for a in s.get('links',[]))
-            sections.append(f'<section class="document-section" id="{s["id"]}">'+tr(s['title_zh'],s['title_en'],'h2')+tr(s.get('body_zh',''),s.get('body_en',''),'p')+''.join(document_block(b) for b in s.get('blocks',[]))+('<div class="resource-links">'+resources+'</div>' if resources else '')+'</section>')
-        body+='<div class="wrap document-layout"><aside class="document-toc" aria-label="页内目录 / On this page">'+toc+'</aside><div class="document-body">'+''.join(sections)+'</div></div>'
+            body+=render_research(p,interactive,tr,link,external,CONFIG['categories'],player)
+        else:
+            body+=render_guide(p)
         page(name+'.html',p['title_zh'],p['title_en'],p['lead_zh'],body,active=name)
 
 def redirect(path, target, aliases=None):
@@ -313,26 +439,40 @@ def redirect(path, target, aliases=None):
 
 def legacy_redirects(paths):
     family_by_slug={f.lower():f for f in FAMILIES}
+    family_by_slug.update({
+        'assembly':'ASM','tabletop-assembly':'ASM','reference-assembly':'ASM',
+        'gear-assembly':'GEAR','diskflip':'DF','disk-flip':'DF','disk-rotation':'DR',
+        'fragile-flask':'FT','jenga':'JNG','sokoban':'SK',
+        'g1-table-tennis':'TT','table-tennis':'TT',
+    })
     source_families={}
     for r in RECORDS.values():
         for key in ('source_page','historical_source_original_url'):
             stem=Path(urlsplit(r.get(key,'')).path).stem.lower()
             if stem:source_families.setdefault(stem,set()).add(r['family'])
     routes={}
-    for path in sorted(set(paths)|{'archive.html'}):
+    for path in sorted(set(paths)|{'archive.html',family_url('F3')}):
         stem=Path(path).stem.lower()
         fid=family_by_slug.get(stem)
         if not fid and len(source_families.get(stem,[]))==1:fid=next(iter(source_families[stem]))
-        if not fid:
-            match=re.fullmatch(r'(?:archive-|task-)([a-z0-9]+)(?:-(?:\d{8}|zh|en))?',stem)
-            if match:fid=family_by_slug.get(match.group(1))
-        if fid:target=family_url(fid)
+        slug=re.sub(r'^(?:archive-)?(?:task-)?','',stem)
+        slug=re.sub(r'-(?:zh|en)$','',slug)
+        slug=re.sub(r'-(?:\d{8}|release|progress|acceptance|family|evidence|metrics|design)$','',slug)
+        fid=fid or family_by_slug.get(slug)
+        if re.fullmatch(r'dr-\d+',slug):fid='DR'
+        if path.startswith('doc/m2-'):fid='M2'
+        if path.startswith('infra/m4-autonomous/'):fid='M4'
+        if path.startswith('infra/planning/h1-extension/'):fid='H1'
+        if fid:target=family_url(fid) if COUNTS[fid] else category_url(BY_CATEGORY[fid]['id'])
         else:
             if path.startswith('infra/categories/') and stem in {c['id'] for c in CONFIG['categories']}:target=category_url(stem)
-            elif 'self-modeling' in stem or any(x in stem for x in ('task-design','protocol','verifier','acceptance','glossary')):target='research.html'
-            elif path.startswith('infra/') and not any(x in stem for x in ('contribute','result','status')):target='guide.html'
-            elif 'guide' in stem or 'download' in stem:target='guide.html'
-            elif stem=='index':target=''
+            elif 'result' in stem:target='results.html'
+            elif 'h3-extension' in path or slug in ('h3','space-extraction'):target=category_url('access')
+            elif slug in ('support-block-extraction','tabletop'):target=category_url('contact')
+            elif 'self-modeling' in stem or slug in ('research','sandbox','verifier','acceptance','glossary'):target='research.html'
+            elif 'task-design' in stem or slug in ('protocol','reference-designs'):target='benchmark.html'
+            elif any(x in stem for x in ('guide','deployment','download')):target='guide.html'
+            elif stem=='index' or slug in ('status','contribute'):target=''
             else:target='tasks/'
         aliases={}
         if fid:
@@ -353,9 +493,14 @@ def legacy_redirects(paths):
     return routes
 
 def not_found():
-    body='<section class="hero"><div class="wrap"><p class="eyebrow">FIND A PAGE</p>'+tr('这个页面已整理到新的位置','This page has moved','h1')+tr('正在查找对应页面，也可以直接浏览任务或打开使用指南。','Looking for the current page. You can also browse tasks or open the guide.','p','class="lead"')+'<div class="hero-actions">'+link('tasks/','任务图集','Task gallery','button')+link('guide.html','使用与下载','Get started')+'</div></div></section>'
+    body=f'''<section class="wrap missing-page">
+      <img src="{asset('assets/roboscopebench.png')}" width="92" height="92" alt="">
+      <div><p class="eyebrow">404</p>{tr('找不到这个页面','Page not found','h1')}
+        {tr('可以按任务编号搜索，或从首页继续浏览。','Search by task ID or return to the homepage.','p')}
+        {search_form()}<div class="hero-actions">{link('','返回首页','Home')}{link('results.html','实验结果','Results')}{link('tasks/','任务图集','Task gallery')}</div>
+      </div></section>'''
     script='''<script>(async()=>{const prefix='/robo-si-results/';if(!location.pathname.startsWith(prefix))return;let key;try{key=decodeURIComponent(location.pathname.slice(prefix.length))}catch{return}try{const res=await fetch(prefix+'data/legacy-routes.json');if(!res.ok)return;const routes=await res.json();const route=routes[key]||routes[key+'.html'];if(!route)return;const target=new URL(prefix+route.target,location.origin);target.search=location.search;let hash=location.hash.slice(1);try{hash=decodeURIComponent(hash)}catch{}if(hash)target.hash=route.aliases[hash]||hash;location.replace(target.pathname+target.search+target.hash)}catch{}})();</script>'''
-    page('404.html','查找页面','Find a page','查找当前任务页面和使用指南。',body+script,active='')
+    page('404.html','找不到页面','Page not found','查找任务、实验结果和当前页面。',body+script,active='')
 
 def main():
     parser=argparse.ArgumentParser()
@@ -417,7 +562,8 @@ def main():
             return hashlib.sha256(data).hexdigest()
         qa_current=all((ROOT/path).is_file() and reviewed_hash(ROOT/path)==value for path,value in qa['source_sha256'].items())
         browser_qa=qa['status'] if qa_current else 'source_changed_since_review'
-        shutil.copyfile(qa_path,OUT/'data/browser-review.json')
+        if qa_current:
+            shutil.copyfile(qa_path,OUT/'data/browser-review.json')
     home();directory();categories();families();documents();not_found()
     site = sys.modules[__name__]
     export_astra_results(site)

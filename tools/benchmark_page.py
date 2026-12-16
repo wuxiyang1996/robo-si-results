@@ -93,13 +93,15 @@ def render_benchmark(site):
         ('scores', '', '主表', 'Scores'),
         ('explore', 'A.1', '任务族', 'Families'),
         ('robots', 'A.2', '难度与机器人', 'Difficulty & robots'),
-        ('exits', 'A.3', '匹配退出', 'Matched exits'),
+        ('exits', 'A.3', '退出与目标', 'Exits & goals'),
     ]
     jumps = ''
     for anchor, figure, zh, en in sections:
         number = f'<b>{figure}</b>' if figure else ''
         jumps += f'<a href="#{anchor}">{number}{tr(zh, en)}</a>'
-    jumps = f'<nav class="rs-jumps rs-interactive" aria-label="实验结果目录 / Results sections">{jumps}</nav>'
+    jumps = f'''<nav class="rs-jumps rs-interactive" aria-label="实验结果目录 / Results sections">{jumps}
+        <select id="rs-locate" data-label-zh="定位任务族或退出配置" data-label-en="Jump to a family or exit"
+          aria-label="定位任务族或退出配置"></select></nav>'''
 
     def appendix(anchor, zh, en, container, controls=''):
         figure = next(f for sid, f, _, _ in sections if sid == anchor)
@@ -126,14 +128,15 @@ def render_benchmark(site):
             <div id="rs-radar"></div><div id="rs-readout" aria-live="polite"></div>
         </div>
         <div class="rs-overlap-panel">
-            {tr('两套系统的通过重叠','Where did passes overlap?','h2')}
+            {tr('两套系统分别通过了哪些任务？','Where did passes overlap?','h2')}
             <div id="rs-key" class="rs-legend"></div><div id="rs-criteria"></div>
-            {tr('点击类别或机器人查看明细。三行分别统计配置、任务族和退出，不能相加。','Select a category or robot for details. The rows count configurations, families and exits separately.','p','class="rs-hint"')}
+            {tr('每个图标代表一项配置、一个任务族或一次退出，按行分别统计。点选图标查看判定条件和得分。','Each row counts a different unit. Select an icon to see the criterion, tasks and scores.','p','class="rs-hint"')}
         </div></section>'''
     matrix = f'''<section class="rs-block" id="scores">
         <div class="rs-line">{tr('五套系统的表现','System comparison','h2')}
         {switch('metric',[('score','原生均分 × 100','Mean score × 100'),('rate','通过率','Pass rate')])}</div>
         {tr('均分包含部分得分，通过率只统计通过的配置。每列颜色越深，数值越高。','Means include partial credit. Pass rates count only native passes. Darker cells mark higher values within each column.','p','class="rs-copy"')}
+        {tr('左右滚动查看全部类别','Scroll sideways to see all categories','p','class="rs-table-hint" hidden')}
         {main_table(site,data)}
         <p class="rs-note">{tr('每套系统的每个配置只计一次。各系统的观测信息、预算和重试规则有差异。','Each system contributes one outcome per configuration. Observations, budgets and retry rules varied across systems.')}</p></section>'''
     explore = appendix('explore', '各任务族的得分明细', 'Scores by task family', 'rs-explorer')
@@ -141,6 +144,7 @@ def render_benchmark(site):
     robots = appendix('robots', '难度与机器人', 'Difficulty and robot platforms', 'rs-robots', measure)
     exits = appendix('exits', '安全退出与匹配目标', 'Safe exits and matched goals', 'rs-exits')
     dialog = f'''<dialog id="rs-detail" aria-labelledby="rs-detail-title"><header><h2 id="rs-detail-title"></h2>
+        <select id="rs-detail-jump" aria-label="定位配置 / Jump to case" hidden></select>
         <form method="dialog"><button autofocus aria-label="关闭 / Close">×</button></form></header>
         <div id="rs-detail-body"></div></dialog>'''
     body = f'''{assets}<div class="rs-page wrap">{header}{jumps}{overview}{matrix}{explore}{robots}{exits}{dialog}
