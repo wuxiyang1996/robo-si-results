@@ -8,7 +8,6 @@ This repository hosts the public research site and reference-video gallery. GitH
 
 - [任务目录 / Tasks](https://wuxiyang1996.github.io/robo-si-results/tasks/)
 - [RoboScopeBench 论文结果与交互图 / Interactive results](https://wuxiyang1996.github.io/robo-si-results/results.html)
-- [排行榜与评测结果 / Leaderboard](https://wuxiyang1996.github.io/robo-si-results/leaderboard.html)
 - [研究问题 / Research](https://wuxiyang1996.github.io/robo-si-results/research.html)
 - [运行与评分 / Execution guide](https://wuxiyang1996.github.io/robo-si-results/guide.html)
 - [完整安装、环境恢复与 agent 测试手册](https://github.com/wuxiyang1996/robo-si/blob/main/doc/hf-246/README-zh.md)（需要仓库权限；HF 下载另需数据集权限）
@@ -35,7 +34,7 @@ Each video presents a reference execution, with its goal, scene conditions and d
 | `site/content/leaderboard.json` | Audited 246-task result snapshot and source SHA-256 hashes |
 | `tools/import_leaderboard.py` | Import a local result bundle without rerunning experiments |
 | `tools/import_workspace_results.py` | Import verified native scores across all retained Astra campaigns |
-| `tools/workspace_leaderboard_page.py` | Render model results, family summaries and all task rows |
+| `tools/workspace_leaderboard_page.py` | Export Astra scores and verification evidence |
 | `tools/benchmark_data.py`, `tools/benchmark_page.py` | Validate and render the five-system paper results and downloadable CSV |
 | `site/content/benchmark-rosters.csv` | Controlled robot rosters in paper figure order |
 | `tools/build_site.py` | Generate the publishable `dist/` directory |
@@ -55,13 +54,13 @@ Open <http://127.0.0.1:8765/robo-si-results/>. Paths include the GitHub Pages pr
 
 ## Current pages and source history
 
-The published site contains current task descriptions, research questions and the usage guide. Old research and archive pages are no longer reproduced on the website. Known former HTML addresses redirect to the relevant current page. Original evidence and source history remain in Git; the video manifest retains the provenance and checksums of the reference recordings. Obtain execution materials through the current download guide.
+The published site contains task descriptions, research questions, interactive benchmark results and the usage guide. The previous leaderboard URL redirects to the results page. Old research and archive pages are no longer reproduced on the website. Known former HTML addresses redirect to the relevant current page. Original evidence and source history remain in Git; the video manifest retains the provenance and checksums of the reference recordings. Obtain execution materials through the current download guide.
 
 See [maintenance instructions](docs/MAINTAINING.md) for content ownership, validation, provenance, and publication.
 
 ## Result snapshot (2026-11-29)
 
-The leaderboard reconciles all 246 unique Astra tasks across the local campaigns, repair evaluations and archived remote results. The original remote bundle alone covered 99 tasks and omitted the subsequent local runs. The full inventory preserves each selected result's campaign, reasoning effort, source hashes, native score and 0–100 stage score where available. Current counts are derived from `site/content/leaderboard.json`; they are not fixed in the page generator.
+The Astra snapshot reconciles all 246 unique Astra tasks across the local campaigns, repair evaluations and archived remote results. The original remote bundle alone covered 99 tasks and omitted the subsequent local runs. The full inventory preserves each selected result's campaign, reasoning effort, source hashes, native score and 0–100 stage score where available. Current counts are derived from `site/content/leaderboard.json`; they are not fixed in the page generator.
 
 Missing and invalid scores stay empty in CSV and `null` in JSON. The fraction of confirmed successes over 246 is labelled a lower bound until every task has a valid score. Stage means show their actual denominator and never fill missing values with zero. The aggregate includes different providers, high/xhigh settings and retries, and is not a fixed-budget single-pass leaderboard run.
 
@@ -73,12 +72,12 @@ python tools/import_workspace_results.py ../../results/workspace_246_20261123/au
 python tools/build_site.py
 python tools/check_site.py --root dist
 python tools/check_leaderboard.py
-node --check site/assets/leaderboard.js
+node --check site/assets/results.js
 ```
 
-The audit verifies independent native verdicts and frozen-policy manifests. The importer checks result and native-verdict SHA-256 hashes before publishing a sanitized field allowlist. Public downloads include stage-level evidence and portable source identifiers; raw logs and credentials are excluded. All raw evidence and original attempts remain in the workspace. `tools/import_leaderboard.py` and `tools/leaderboard_page.py` retain the original bundle-only import/render implementation for historical reproducibility; the current build uses the workspace renderer.
+The audit verifies independent native verdicts and frozen-policy manifests. The importer checks result and native-verdict SHA-256 hashes before publishing a sanitized field allowlist. Public downloads include stage-level evidence and portable source identifiers; raw logs and credentials are excluded. All raw evidence and original attempts remain in the workspace. `tools/import_leaderboard.py` and `tools/leaderboard_page.py` retain the original bundle-only import/render implementation for historical reproducibility; the current build preserves the historical data exports.
 
-The November 29 Hugging Face four-model release is shown separately: 221 attempted cases per model, ranked by retrospective stage reward on 159 shared cases with compatible rubrics. This live-action protocol differs from Astra's Codex policy-development and independent-evaluation protocol. Missing scores remain missing; the 25 cases outside the release are listed explicitly. The four-model stage reward scale is 0–1, while Astra's retained stage scores use 0–100. Rescaling alone does not make these protocols comparable.
+The separate November 29 Hugging Face four-model release contains 221 attempted cases per model, ranked by retrospective stage reward on 159 shared cases with compatible rubrics. This live-action protocol differs from Astra's Codex policy-development and independent-evaluation protocol. Missing scores remain missing; the 25 cases outside the release are listed explicitly. The four-model stage reward scale is 0–1, while Astra's retained stage scores use 0–100. Rescaling alone does not make these protocols comparable.
 
 To import the downloaded release (NumPy is required only for checking the action arrays):
 
@@ -87,7 +86,3 @@ python tools/import_four_model_rewards.py ../../results/four-model-rewards-20261
 ```
 
 The importer checks all eight SHA-256 manifest entries, every indexed action-array shape and control interval, all 776 canonical native verdicts and validation receipts, unique model/case keys, case-set alignment, and all published means. It does not rerun retrospective stage graders. The build exports 884 reward rows and a sanitized evidence index; original trajectory archives remain in the HF release and local results directory.
-
-The main leaderboard follows the compact Solved / Mean reward presentation of the [LHTB leaderboard](https://zli12321.github.io/LHTB/leaderboard.html): rank, model, completed tasks and mean stage reward on a 0–1 scale. It defaults to descending stage reward, with a completed-task sort control. Astra stage scores are divided by 100 for display. The task success criteria and missing-score policy remain Robo-SI's own; LHTB's reward threshold and error-zero convention are not imported. Mean reward uses each model's available stage-scored cases. Counts of valid or attempted evaluations and native means are omitted from the main table and its summary CSV. Original evidence and audit metadata remain in the JSON downloads, with task details collapsed on the page.
-
-The leaderboard styling uses the reference's white surfaces, blue controls, thin row separators and brand icons. The five SVG icons are served locally; `site/content/leaderboard-brand-assets.json` records their reference URLs and SHA-256 hashes. Each model has a fixed bar color. All bars share the same labelled upper bound (currently 0.10, rounded up if scores grow), while rewards remain on the 0–1 scale. Narrow screens show the bar beneath the model name and completion count. Desktop Chinese/English views, a 320 px responsive view, and the sort toggle were visually checked in Chrome on 2026-11-29.

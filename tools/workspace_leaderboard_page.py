@@ -14,8 +14,7 @@ STATUS={
 }
 
 
-def render_leaderboard(site):
-    tr,e,link=site.tr,site.e,site.link
+def export_astra_results(site):
     data=json.loads((site.SOURCE/'content/leaderboard.json').read_text(encoding='utf-8'))
     tasks,s=data['tasks'],data['summary']
     assert len(tasks)==len({t['case'] for t in tasks})==246
@@ -26,6 +25,17 @@ def render_leaderboard(site):
     output=io.StringIO(newline='')
     writer=csv.DictWriter(output,fieldnames=fields,extrasaction='ignore');writer.writeheader();writer.writerows(tasks)
     site.write('data/leaderboard-tasks.csv','\ufeff'+output.getvalue())
+    for task in tasks:
+        if task['evidence']:
+            path = 'data/leaderboard-evidence/' + task['case'] + '.json'
+            site.write(path, json.dumps(task['evidence'], ensure_ascii=False, indent=2) + '\n')
+    return tasks
+
+
+def render_leaderboard(site):
+    """Historical renderer, kept for reproducing the earlier site offline."""
+    tr,e,link=site.tr,site.e,site.link
+    tasks = export_astra_results(site)
 
     def table(headers,rows,name):
         return f'<div class="lb-table-scroll" role="region" aria-label="{e(name)}" tabindex="0"><table class="lb-table"><thead><tr>'+''.join('<th scope="col">'+tr(*h)+'</th>' for h in headers)+'</tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'
@@ -57,7 +67,6 @@ def render_leaderboard(site):
         proof='—'
         if task['evidence']:
             path='data/leaderboard-evidence/'+rid+'.json'
-            site.write(path,json.dumps(task['evidence'],ensure_ascii=False,indent=2)+'\n')
             proof=link(path,'评分与阶段证据','Scores & stage evidence','')
         search=e((rid+' '+copy['title_zh']+' '+copy['title_en']).lower())
         row=f'<tr data-lb-row data-case="{e(rid)}" data-family="{e(task["family"])}" data-status="{e(task["status"])}" data-search="{search}"><th scope="row">'

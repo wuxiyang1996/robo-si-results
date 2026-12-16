@@ -5,7 +5,6 @@ import math
 import re
 import hashlib
 from collections import Counter
-from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,27 +20,49 @@ MODEL_COVERAGE = {
 }
 
 
-class Rows(HTMLParser):
-    def __init__(self, text):
-        super().__init__()
-        self.rows = []
-        self.model_rows = []
-        self.feed(text)
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if tag == 'tr' and 'data-lb-row' in attrs:
-            self.rows.append(attrs)
-        if tag == 'tr' and 'data-model-row' in attrs:
-            self.model_rows.append(attrs)
-
-
 def read_csv(path):
     with path.open(encoding='utf-8-sig', newline='') as handle:
         return list(csv.DictReader(handle))
 
 
-def check_current_results(tasks, historical_tasks, html):
+def check_results_page(matrix, catalog):
+    dist = ROOT/'dist'
+    redirect = (dist/'leaderboard.html').read_text(encoding='utf-8')
+    assert '<meta name="robots" content="noindex,follow">' in redirect
+    assert 'href="/robo-si-results/results.html"' in redirect and 'location.replace(' in redirect
+    assert 'data-model-row' not in redirect and 'data-lb-row' not in redirect
+    for filename in ('index.html', 'results.html', 'sitemap.xml'):
+        page = (dist/filename).read_text(encoding='utf-8')
+        assert 'leaderboard.html' not in page and '/robo-si-results/results.html' in page, filename
+
+    html = (dist/'results.html').read_text(encoding='utf-8')
+    assert 'href="/robo-si-results/data/roboscope-results.csv"' in html
+    payload = json.loads(re.search(r'<script type="application/json" id="rs-data">(.*?)</script>', html, re.S).group(1))
+    models = payload['models']
+    assert len(models) == 5 and set(models) == {name for name, (_, n) in MODEL_COVERAGE.items() if n == len(catalog)}
+    cases = payload['cases']
+    rows = read_csv(DIST_DATA/'roboscope-results.csv')
+    assert len(cases) == len(rows) == len(catalog)
+    assert {case['id'] for case in cases} == set(catalog)
+    native = {(r['model'], r['case']): r for r in matrix}
+    for case, row in zip(cases, rows):
+        cid = case['id']
+        assert row['case'] == cid and row['family'] == case['family'] == catalog[cid]
+        scores = [float(native[m, cid]['native_score']) for m in models]
+        passed = [native[m, cid]['native_success'] == 'True' for m in models]
+        assert case['scores'] == scores == [float(row[m]) for m in models], cid
+        assert case['passed'] == passed and [row[m + '_pass'] for m in models] == [str(int(p)) for p in passed], cid
+
+    ranking = re.search(r'<table class="rs-matrix".*?</table>', html, re.S).group(0)
+    assert ranking.count('<img ') == len(models) and all(name in ranking for name in models)
+    assets = json.loads((ROOT/'site/content/leaderboard-brand-assets.json').read_text())['assets']
+    assert len(assets) == 5
+    for item in assets:
+        assert item['file'] in ranking
+        assert hashlib.sha256((ROOT/'dist/assets'/item['file']).read_bytes()).hexdigest() == item['sha256']
+
+
+def check_current_results(tasks, historical_tasks):
     filename = 'model-case-results.csv'
     matrix = read_csv(DIST_DATA/filename)
     assert matrix == read_csv(ROOT/'site/content'/filename), 'Public matrix differs from source'
@@ -110,39 +131,13 @@ def check_current_results(tasks, historical_tasks, html):
     assert passes['Astra'] == snapshot['astra_baseline_passes'] + len(new_passes)
     common_passes = Counter(r['model'] for r in matrix if r['case'] in common and r['native_success'] == 'True')
     assert common_passes['Fable 5.2'] == 57
-    for name, count in common_passes.items():
-        assert f'{name} 通过 {count} 项' in html and f'{name} passed {count}' in html
 
     summary_rows = read_csv(DIST_DATA/'model-summary.csv')
     assert [r['model'] for r in summary_rows] == [m['model'] for m in totals]
-    displayed = Rows(html).model_rows
-    assert [row['data-model'] for row in displayed] == [m['model'] for m in totals]
-    for model, row, display in zip(totals, summary_rows, displayed):
-        assert int(display['data-solved']) == model['completed_tasks']
-        assert math.isclose(float(display['data-reward']), model['native_mean'], abs_tol=1e-12)
+    for model, row in zip(totals, summary_rows):
         for field in ('completed_tasks', 'valid_results', 'native_mean', 'success_rate'):
             assert math.isclose(float(row[field]), model[field], abs_tol=1e-12), (model['model'], field)
-    for name in ('model-summary.csv', filename):
-        assert re.search(r'<a\b[^>]*href="[^"]*/data/' + re.escape(name) + r'"[^>]*>\s*<span data-zh="[^"]+" data-en="[^"]+"', html), name
-    for metric in ('reward', 'solved'):
-        assert re.search(r'<button\b[^>]*data-rank-by="' + metric + r'"[^>]*>\s*<span data-zh="[^"]+" data-en="[^"]+"', html), metric
-    ranking = re.search(r'<div id="model-ranking">(.*?)</table>', html, re.S).group(1)
-    assert re.search(r'data-zh="[^"]*原生[^"]*" data-en="[^"]*native[^"]*"', ranking, re.I)
-    row_bodies = re.findall(r'<tr\b[^>]*data-model-row[^>]*>(.*?)</tr>', ranking, re.S)
-    assert len(row_bodies) == len(totals)
-    for model, body in zip(totals, row_bodies):
-        assert f'{model["completed_tasks"]} / {model["valid_results"]}' in body
-        assert f'{model["success_rate"]:.2%}' in body and f'{model["native_mean"]:.6f}' in body
-    bars = re.findall(r'data-bar-max="([^"]+)" style="width:([\d.]+)%;background:(#[0-9a-f]+)"', ranking)
-    assert len(bars) == len(totals)
-    for model, (maximum, width, _) in zip(totals, bars):
-        assert float(maximum) >= model['native_mean'] and float(maximum) > 0
-        assert math.isclose(float(width), 100 * model['native_mean'] / float(maximum), abs_tol=1e-6)
-    assets = json.loads((ROOT/'site/content/leaderboard-brand-assets.json').read_text())['assets']
-    assert len(assets) == 5
-    for item in assets:
-        assert item['file'] in ranking
-        assert hashlib.sha256((ROOT/'dist/assets'/item['file']).read_bytes()).hexdigest() == item['sha256']
+    check_results_page(matrix, catalog)
 
 
 def main():
@@ -194,14 +189,6 @@ def main():
             assert json.loads(path.read_text(encoding='utf-8')) == proof
             evidence_files.add(path.name)
     assert {p.name for p in (ROOT/'dist/data/leaderboard-evidence').iterdir()} == evidence_files
-    html = (ROOT/'dist/leaderboard.html').read_text(encoding='utf-8')
-    rows = Rows(html).rows
-    assert len(rows) == 246
-    assert {r['data-case'] for r in rows} == set(by_case)
-    assert Counter(r['data-status'] for r in rows) == counts
-    assert all(r['data-family'] == by_case[r['data-case']]['family'] for r in rows)
-    assert '/robo-si-results/leaderboard.html' in (ROOT/'dist/index.html').read_text(encoding='utf-8')
-    assert '/robo-si-results/leaderboard.html' in (ROOT/'dist/sitemap.xml').read_text()
     four = json.loads((ROOT/'dist/data/four-model-rewards.json').read_text(encoding='utf-8'))
     assert four == json.loads((ROOT/'site/content/four-model-rewards.json').read_text(encoding='utf-8'))
     with (ROOT/'dist/data/four-model-rewards.csv').open(encoding='utf-8-sig', newline='') as handle:
@@ -212,7 +199,7 @@ def main():
     for model in four['models']:
         name = model['model']
         group = [t for t in four['tasks'] if t['model'] == name]
-        assert len(group) == 221 and name in html
+        assert len(group) == 221
         native = [t['native_score'] for t in group if t['native_score'] is not None]
         stage = [t['stage_score'] for t in group if t['stage_score'] is not None]
         shared = [t['stage_score'] for t in group if t['shared']]
@@ -229,7 +216,7 @@ def main():
             assert (row[field] == '') if task[field] is None else float(row[field]) == task[field]
         assert task['success'] is (False if task['native_score'] is not None else None)
     assert four['models'] == sorted(four['models'],key=lambda m:-m['shared_stage_mean'])
-    check_current_results(tasks, four['tasks'], html)
+    check_current_results(tasks, four['tasks'])
     print(json.dumps({'passed': True, 'tasks': 246, 'valid_scores': valid, 'successes': successes,
                       'unscored_preserved_as_null': 246-valid, 'stage_scores':len(stages),'evidence_digests': len(evidence_files)}))
 

@@ -14,7 +14,8 @@ import shutil
 import subprocess
 import re
 import sys
-from workspace_leaderboard_page import render_leaderboard
+from workspace_leaderboard_page import export_astra_results
+from four_model_results_page import export_model_totals, export_four_model_rewards
 from benchmark_page import render_benchmark
 from research_page import render_research
 from playback_media import materialize_media
@@ -57,7 +58,7 @@ def write(path, content):
     target.write_text(content, encoding='utf-8')
 
 def header(active):
-    nav = [('research.html','研究问题','Research','research'),('tasks/','任务图集','Tasks','tasks'),('results.html','实验结果','Results','results'),('leaderboard.html','排行榜','Leaderboard','leaderboard'),('guide.html','使用与下载','Get started','guide')]
+    nav = [('research.html','研究问题','Research','research'),('tasks/','任务图集','Tasks','tasks'),('results.html','实验结果','Results','results'),('guide.html','使用与下载','Get started','guide')]
     items = ''.join(f'<a data-local href="{local(path)}"'+(' aria-current="page"' if key==active else '')+'>'+tr(zh,en)+'</a>' for path,zh,en,key in nav)
     return f'''<a class="skip-link" href="#main">{tr('跳到正文','Skip to content')}</a>
     <header class="site-nav"><div class="wrap nav-inner"><a class="brand" data-local href="{PREFIX}">Embodied Terminal-Bench<small>ROBO-SI</small></a>
@@ -335,6 +336,11 @@ def legacy_redirects(paths):
             if old_path in ACTIVE:continue
             routes[old_path]={'target':target,'aliases':aliases}
             redirect(old_path,target,aliases)
+    # Keep bookmarks for the retired rankings and case tables useful.
+    aliases = {'four-model-results': 'scores', 'model-ranking': 'scores', 'methodology': 'scores',
+               'paired-results': 'overview', 'case-matrix': 'explore', 'task-results': 'explore'}
+    routes['leaderboard.html'] = {'target': 'results.html', 'aliases': aliases}
+    redirect('leaderboard.html', 'results.html', aliases)
     write('data/legacy-routes.json',json.dumps(routes,ensure_ascii=False,separators=(',',':')))
     return routes
 
@@ -381,6 +387,8 @@ def main():
     OUT.mkdir()
     (OUT/'assets').mkdir(exist_ok=True)
     for source in (SOURCE/'assets').iterdir():
+        if source.name in {'leaderboard.js', 'leaderboard.css'}:
+            continue
         if source.is_file():shutil.copyfile(source,OUT/'assets'/source.name)
     (OUT/'data').mkdir(exist_ok=True)
     playback_path=SOURCE/'content/playback_media.json'
@@ -403,8 +411,11 @@ def main():
         browser_qa=qa['status'] if qa_current else 'source_changed_since_review'
         shutil.copyfile(qa_path,OUT/'data/browser-review.json')
     home();directory();categories();families();documents();not_found()
-    render_leaderboard(sys.modules[__name__])
-    render_benchmark(sys.modules[__name__])
+    site = sys.modules[__name__]
+    export_astra_results(site)
+    export_model_totals(site)
+    export_four_model_rewards(site)
+    render_benchmark(site)
     tracked=subprocess.check_output(['git','ls-tree','-r','-z','--name-only',CONFIG['archive_commit']],cwd=ROOT).decode('utf-8').rstrip('\0').split('\0')
     routes=legacy_redirects([p for p in tracked if p.endswith('.html')])
     public={'categories':CONFIG['categories'],'families':FAMILIES,'tasks':TASKS,'facets':FACETS,'unique_recordings':len(RECORDS),'public_configurations':CATALOG['public_configurations']}

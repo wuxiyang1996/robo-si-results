@@ -102,11 +102,9 @@ def render_group_comparison(site, table, by_case):
             summary + table(headers, rows, 'Fable 与 Astra 分组对照 / Fable and Astra by task group') + explanation + '</details>')
 
 
-def render_model_totals(site, table):
-    tr, e, link = site.tr, site.e, site.link
+def export_model_totals(site):
     content = site.SOURCE / 'content'
     source = content / 'model-case-results.csv'
-    snapshot = json.loads((content / 'ranking-snapshot.json').read_text(encoding='utf-8'))
     by_model = defaultdict(list)
     by_case = defaultdict(dict)
     with source.open(encoding='utf-8-sig', newline='') as handle:
@@ -117,7 +115,6 @@ def render_model_totals(site, table):
     shutil.copyfile(source, site.OUT / 'data/model-case-results.csv')
     models = sorted((model_totals(group) for group in by_model.values()),
                     key=lambda m: (m['native_mean'] is None, -(m['native_mean'] or 0), -m['completed_tasks'], m['model']))
-    summaries = {m['model']: m for m in models}
     site.write('data/model-summary.json', json.dumps(models, ensure_ascii=False, indent=2) + '\n')
     output = io.StringIO(newline='')
     fields = ['model', 'completed_tasks', 'mean_reward', 'attempted', 'valid_results', 'success_rate',
@@ -126,6 +123,15 @@ def render_model_totals(site, table):
     writer.writeheader()
     writer.writerows(models)
     site.write('data/model-summary.csv', '\ufeff' + output.getvalue())
+    return models, by_model, by_case
+
+
+def render_model_totals(site, table):
+    tr, e, link = site.tr, site.e, site.link
+    content = site.SOURCE / 'content'
+    snapshot = json.loads((content / 'ranking-snapshot.json').read_text(encoding='utf-8'))
+    models, by_model, by_case = export_model_totals(site)
+    summaries = {m['model']: m for m in models}
 
     bar_max = max(.1, math.ceil(max(m['native_mean'] or 0 for m in models) * 10) / 10)
     rows = []
@@ -198,15 +204,20 @@ def render_model_totals(site, table):
     return html + render_group_comparison(site, table, by_case) + render_case_matrix(site, table, by_case, models)
 
 
-def render_four_model_results(site, table):
+def export_four_model_rewards(site):
     data = json.loads((site.SOURCE/'content/four-model-rewards.json').read_text(encoding='utf-8'))
-    tr, e, link = site.tr, site.e, site.link
     site.write('data/four-model-rewards.json', json.dumps(data, ensure_ascii=False, indent=2)+'\n')
     output = io.StringIO(newline='')
     fields = ['model', 'case', 'native_score', 'stage_score', 'stage_status', 'shared', 'success']
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction='ignore')
     writer.writeheader(); writer.writerows(data['tasks'])
     site.write('data/four-model-rewards.csv', '\ufeff'+output.getvalue())
+    return data
+
+
+def render_four_model_results(site, table):
+    tr, e, link = site.tr, site.e, site.link
+    data = export_four_model_rewards(site)
     html = render_model_totals(site, table)
     html += '<details class="lb-evidence"><summary>'+tr('2026-11-29 历史阶段奖励（四模型）','Historical stage rewards · Four models · 2026-11-29')+'</summary>'
     html += '<div class="lb-note">'

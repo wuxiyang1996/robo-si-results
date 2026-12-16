@@ -344,10 +344,13 @@ def main():
         require(doc.links==[BASE+target,PREFIX+target],f'{path}: redirect retains links beyond its current destination')
         require(doc.meta.get('robots')=='noindex,follow',f'{path}: redirect must not be indexed')
         require(not doc.videos and not doc.images and not doc.cards and not doc.timelines and len(raw)<12000,f'{path}: legacy redirect contains old content or media')
-        require('location.replace(' in raw and 'aliases=' in raw,f'{path}: redirect does not preserve task aliases')
+        require('location.replace(' in raw and 'aliases=' in raw,f'{path}: redirect does not preserve fragment aliases')
         for old_id,new_id in route.get('aliases',{}).items():
-            require(isinstance(old_id,str) and bool(old_id),f'{path}: invalid task alias')
-            require(new_id in records,f'{path}: alias points to unknown recording {new_id}')
+            require(isinstance(old_id,str) and bool(old_id),f'{path}: invalid fragment alias')
+            if target_path == 'results.html':
+                require(new_id in {'scores','overview','explore'},f'{path}: unknown results section {new_id}')
+            else:
+                require(new_id in records,f'{path}: alias points to unknown recording {new_id}')
             require(target_path in docs and new_id in docs[target_path].ids,f'{path}: alias target is absent from its current page')
     for path in ('archive-m4-20261104.html','archive/pages/archive-m4-20261104.html'):
         route=routes.get(path,{})

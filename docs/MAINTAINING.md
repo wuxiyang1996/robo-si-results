@@ -51,7 +51,7 @@ Keep the 14 original tool-scene layer declarations separately in `source_scene_l
 
 ## RoboScopeBench results
 
-`results.html` shows the five systems with 246 retained results each in the paper. The separate leaderboard includes Opus 5.5 with partial coverage. The site build reads the native scores and success flags from `site/content/model-case-results.csv`, task labels from `task_facets.json` and ordered robot rosters from `benchmark-rosters.csv`. The roster records the controlled team, including repeated robots. A list of platform tags alone cannot recover that information.
+`results.html` shows the five systems with 246 retained results each in the paper. The former leaderboard URL redirects to the results page. Historical score and evidence downloads remain available at their original data URLs. The site build reads the native scores and success flags from `site/content/model-case-results.csv`, task labels from `task_facets.json` and ordered robot rosters from `benchmark-rosters.csv`. The roster records the controlled team, including repeated robots. A list of platform tags alone cannot recover that information.
 
 The build checks the main table, credit totals, category counts, robot groups and overlap against the paper. The export at `data/roboscope-results.csv` has one row per configuration, with 0–1 scores, explicit pass flags and pipe-separated matched IDs. Safe exits match feasible goals by family, roster and tool set. The multi-roster comparison only counts feasible goals.
 
@@ -61,7 +61,7 @@ Check the category plot in all three modes, including the empty categories for s
 
 The project prefix is `/robo-si-results/`. Current routes are:
 
-- `index.html`, `research.html`, `guide.html`, `leaderboard.html`, `results.html`
+- `index.html`, `research.html`, `guide.html`, `results.html`
 - `tasks/`
 - `tasks/search.html`
 - `tasks/categories/<id>.html`

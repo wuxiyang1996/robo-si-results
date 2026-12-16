@@ -114,7 +114,7 @@ def render_benchmark(site):
         {switch('metric',[('score','原生均分 × 100','Mean score × 100'),('rate','通过率','Pass rate')])}</div>
         {tr('均分包含部分得分，通过率只统计通过的配置。每列颜色越深，数值越高。','Means include partial credit. Pass rates count only native passes. Darker cells mark higher values within each column.','p','class="rs-copy"')}
         {main_table(site,data)}
-        <p class="rs-note">{tr('每套系统的每个配置只计一次。各系统的观测信息、预算和重试规则有差异。Opus 5.5 只覆盖部分配置，详见','Each system contributes one outcome per configuration. Observations, budgets and retry rules varied. For partial results from Opus 5.5, see the ')}{site.link('leaderboard.html','六系统排行榜','six-system leaderboard','')}{tr('。','.')}</p></section>'''
+        <p class="rs-note">{tr('每套系统的每个配置只计一次。各系统的观测信息、预算和重试规则有差异。','Each system contributes one outcome per configuration. Observations, budgets and retry rules varied across systems.')}</p></section>'''
     explore = f'''<section class="rs-block rs-interactive" id="explore">
         <div class="rs-line">{tr('逐项查看结果','Explore the configurations','h2')}
         {switch('view',[('families','任务族','Families'),('robots','难度与机器人','Difficulty & robots'),('exits','匹配退出','Matched exits')])}</div>
