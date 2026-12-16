@@ -1,4 +1,6 @@
-# RoboScopeBench · robo-si
+# <img src="site/assets/scope.svg" width="48" height="48" align="center" alt=""> RoboScopeBench
+
+**Embodied Reasoning-Aware Long-horizon Planning and Tool Use Across Robots**
 
 机器人能否通过写代码和做物理实验，发现工具的用途、判断自身能力，完成需要多步操作的任务？
 

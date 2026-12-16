@@ -1,7 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <path d="M20 3a17 17 0 1 0 17 17" stroke="#00786b" stroke-width="5"/>
-  <path d="M20 10a10 10 0 1 0 10 10" stroke="#172c3e" stroke-width="4"/>
-  <path d="M20 20 32 8" stroke="#172c3e" stroke-width="3"/>
-  <circle cx="20" cy="20" r="4.2" fill="#172c3e"/>
-  <circle cx="32" cy="8" r="5" fill="#d46135"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" fill="none">
+  <title>RoboScopeBench</title>
+  <desc>A robot studies an orange cube balanced at eye level on its raised fingertip.</desc>
+  <style>
+    @media (max-width: 24px) {
+      .detail { display: none }
+      .eye { stroke: #6affde; stroke-width: 2px }
+    }
+  </style>
+  <g stroke="#142f42" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Neck, shell and shoulder -->
+    <path d="M28 54v18h15V54Z" fill="#142f42"/>
+    <path d="M6 93Q8 69 24 68q14 9 23 0 17 1 24 24l-16 10H17Q5 102 6 93Z" fill="#0ca796"/>
+    <path d="m29 73 8 6 10-6 2 15-15 6Z" fill="#eafff8" stroke="none"/>
+    <!-- Three-quarter view, eyes turned toward the cube -->
+    <g transform="translate(0.4 1) scale(.96) rotate(8 37 35)">
+      <rect x="6" y="11" width="63" height="51" rx="19" fill="#eafff8"/>
+      <path d="M7 33q4 20 25 21h30q-4 8-15 8H24Q6 61 7 33Z" fill="#7dd6c6" stroke="none"/>
+      <rect x="6" y="11" width="63" height="51" rx="19"/>
+      <rect x="21" y="21" width="44" height="32" rx="13" fill="#142f42" stroke="none"/>
+      <rect class="eye" x="36" y="29" width="8" height="16" rx="4" fill="#6affde" stroke="none"/>
+      <rect class="eye" x="53" y="29" width="7" height="16" rx="3.5" fill="#6affde" stroke="none"/>
+      <rect x="3" y="29" width="13" height="20" rx="6.5" fill="#10b4a1"/>
+    </g>
+    <!-- Cube -->
+    <path d="m93 26 16 8.5v17L93 60 77 51.5v-17Z" fill="#ff9444"/>
+    <path d="m93 28 14 7-14 8-14-8Z" fill="#ffd179" stroke="none"/>
+    <path d="m93 43 14-8v16l-14 7Z" fill="#e45524" stroke="none"/>
+    <path d="m78 34.5 15 8.5 15-8.5M93 43v15" stroke-width="3.4"/>
+    <!-- Elbow, cuff and pointing hand -->
+    <path d="M30 85q7 5 15 1l12-8 14 17-11 9q-3 3-9 3H25Q6 107 6 86" fill="#eafff8"/>
+    <circle cx="19" cy="86" r="13" fill="#12b6a2"/>
+    <circle class="detail" cx="19" cy="86" r="4.5" fill="#142f42" stroke="none"/>
+    <path d="m56 80 28-21q5-4 9 1t-1 9l-10 7q6 1 6 6l-3 12q-1 6-8 6l-10-2Z" fill="#eafff8"/>
+    <path d="m82 76-9 6m13 3-8 5" stroke-width="4"/>
+  </g>
+  <path class="detail" d="m83 15 1-8m9 11 6-7" stroke="#009582" stroke-width="5" stroke-linecap="round"/>
 </svg>

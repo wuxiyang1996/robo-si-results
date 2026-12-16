@@ -109,7 +109,7 @@ def render_benchmark(site):
 
     assets = f'''<link rel="stylesheet" href="{site.asset("assets/results.css")}">
         <script defer src="{site.asset("assets/results.js")}"></script>'''
-    title = ('RoboScopeBench 实验结果', 'RoboScopeBench results')
+    title = (site.NAME + ' 实验结果', site.NAME + ' results')
     header = f'''<header class="rs-intro">
         <div><p class="eyebrow">{tr('5 套系统　/　29 个任务族　/　246 项配置','5 systems　/　29 families　/　246 configurations')}</p>
         {tr(*title,'h1')}</div>
@@ -145,4 +145,4 @@ def render_benchmark(site):
         <div id="rs-detail-body"></div></dialog>'''
     body = f'''{assets}<div class="rs-page wrap">{header}{jumps}{overview}{matrix}{explore}{robots}{exits}{dialog}
         <script type="application/json" id="rs-data">{payload}</script></div>'''
-    site.page('results.html', *title, 'RoboScopeBench 五套系统在 246 项机器人配置上的得分、通过率与交互图表。', body, active='results')
+    site.page('results.html', *title, site.NAME + ' 五套系统在 246 项机器人配置上的得分、通过率与交互图表。', body, active='results')

@@ -26,6 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'site'
 OUT = ROOT / 'dist'
 CONFIG = json.loads((SOURCE / 'content/site.json').read_text(encoding='utf-8'))
+NAME = CONFIG['name']
+PAPER_TITLE = NAME + ': ' + CONFIG['paper_subtitle']
 CATALOG = json.loads((ROOT / 'data/video-gallery.json').read_text(encoding='utf-8'))
 RECORDS = {r['record_id']: r for r in CATALOG['records']}
 PREFIX = CONFIG['base_path']
@@ -63,20 +65,20 @@ def header(active):
     nav = [('research.html','研究问题','Research','research'),('benchmark.html','基准设计','Benchmark','benchmark'),('tasks/','任务图集','Tasks','tasks'),('results.html','实验结果','Results','results'),('guide.html','使用与下载','Get started','guide')]
     items = ''.join(f'<a data-local href="{local(path)}"'+(' aria-current="page"' if key==active else '')+'>'+tr(zh,en)+'</a>' for path,zh,en,key in nav)
     return f'''<a class="skip-link" href="#main">{tr('跳到正文','Skip to content')}</a>
-    <header class="site-nav"><div class="wrap nav-inner"><a class="brand" data-local href="{PREFIX}"><img alt="" width="35" height="35" src="{asset('assets/scope.svg')}">RoboScopeBench</a>
+    <header class="site-nav"><div class="wrap nav-inner"><a class="brand" data-local href="{PREFIX}"><img alt="" width="46" height="46" src="{asset('assets/scope.svg')}">{e(NAME)}</a>
     <nav id="main-nav" class="main-nav" aria-label="主导航 / Main navigation">{items}<a href="https://github.com/wuxiyang1996/robo-si-results">GitHub ↗</a></nav>
     <button class="language-toggle" id="language-toggle" type="button" lang="en" aria-label="Switch to English">English</button>
     <button class="nav-menu" type="button" aria-label="菜单" data-label-zh="菜单" data-label-en="Menu" aria-controls="main-nav" aria-expanded="false" hidden><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div></header>'''
 
 def footer():
-    return f'''<footer class="footer"><div class="wrap footer-inner"><div><p class="footer-brand">RoboScopeBench</p><p>{tr('物理工具使用、能力判断与机器人编程','Physical tool use, capability awareness and robot programming')}</p></div>
+    return f'''<footer class="footer"><div class="wrap footer-inner"><div><a class="footer-brand" data-local href="{PREFIX}"><img alt="" width="38" height="38" src="{asset('assets/scope.svg')}">{e(NAME)}</a><p>{tr('物理工具使用、能力判断与机器人编程','Physical tool use, capability awareness and robot programming')}</p></div>
     <div class="footer-links">{link('research.html','研究问题','Research','')}{link('benchmark.html','基准设计','Benchmark','')}{link('results.html','实验结果','Results','')}{link('tasks/','任务图集','Task gallery','')}{link('guide.html','使用与下载','Get started','')}<a href="https://github.com/wuxiyang1996/robo-si-results">GitHub</a></div></div></footer>'''
 
 def page(path, title_zh, title_en, description, body, active='tasks', image=None, keywords=None):
-    if 'RoboScopeBench' not in title_zh:
-        title_zh += ' · RoboScopeBench'
-    if 'RoboScopeBench' not in title_en:
-        title_en += ' · RoboScopeBench'
+    if NAME not in title_zh:
+        title_zh += ' · ' + NAME
+    if NAME not in title_en:
+        title_en += ' · ' + NAME
     modules = {'index.html': ['overview'], 'benchmark.html': ['benchmark', 'variations'],
                'research.html': ['questions']}.get(path, [])
     styles = ''.join(f'<link rel="stylesheet" href="{asset("assets/" + name + ".css")}">' for name in ['design', *modules])
@@ -87,12 +89,12 @@ def page(path, title_zh, title_en, description, body, active='tasks', image=None
         if record['poster_url']==poster:
             poster=BASE+PLAYBACK[rid]['poster_path']
             break
-    words = CONFIG['keywords_zh'] + CONFIG['keywords_en'] + (keywords or [])
+    words = [NAME] + CONFIG['keywords_zh'] + CONFIG['keywords_en'] + (keywords or [])
     indexing='<meta name="robots" content="noindex,follow">' if path in ('404.html','tasks/search.html') else ''
     text = f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title data-zh="{e(title_zh)}" data-en="{e(title_en)}">{escape(title_zh)}</title><meta name="description" content="{e(description)}"><meta name="keywords" content="{e(', '.join(dict.fromkeys(words)))}">
-    <meta name="theme-color" content="#fafaf8"><link rel="canonical" href="{canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="RoboScopeBench"><meta property="og:title" content="{e(title_zh)}"><meta property="og:description" content="{e(description)}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{e(poster)}"><meta name="twitter:card" content="summary_large_image">
-    {indexing}<link rel="stylesheet" href="{asset('assets/site.css')}"><link rel="icon" href="{asset('assets/scope.svg')}">{styles}{scripts}</head><body data-page="{active}">
+    <meta name="theme-color" content="#fafaf8"><link rel="canonical" href="{canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="{e(NAME)}"><meta property="og:title" content="{e(title_zh)}"><meta property="og:description" content="{e(description)}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{e(poster)}"><meta name="twitter:card" content="summary_large_image">
+    {indexing}<link rel="stylesheet" href="{asset('assets/site.css')}"><link rel="icon" type="image/svg+xml" sizes="any" href="{asset('assets/scope.svg')}"><link rel="apple-touch-icon" href="{asset('assets/roboscopebench.png')}">{styles}{scripts}</head><body data-page="{active}">
     {header(active)}<main id="main">{body}</main>{footer()}</body></html>'''
     write(path, text)
     ACTIVE.append(path)
@@ -307,7 +309,7 @@ def redirect(path, target, aliases=None):
     aliases=aliases or {}
     lang='en' if '-en.' in path else 'zh'
     script='const target=new URL('+json.dumps(local(target))+',location.origin),aliases='+json.dumps(aliases)+';const q=new URLSearchParams(location.search);if('+json.dumps(lang)+"==='en'&&!q.has('lang'))q.set('lang','en');target.search=q;let hash=location.hash.slice(1);try{hash=decodeURIComponent(hash)}catch{}if(hash)target.hash=aliases[hash]||hash;location.replace(target.pathname+target.search+target.hash);"
-    write(path,f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><link rel="canonical" href="{BASE+target}"><title>RoboScopeBench</title></head><body><p><a href="{local(target)}">打开当前页面 / Open page</a></p><script>{script}</script></body></html>')
+    write(path,f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><link rel="canonical" href="{BASE+target}"><title>{e(NAME)}</title></head><body><p><a href="{local(target)}">打开当前页面 / Open page</a></p><script>{script}</script></body></html>')
 
 def legacy_redirects(paths):
     family_by_slug={f.lower():f for f in FAMILIES}

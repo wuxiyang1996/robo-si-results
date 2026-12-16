@@ -116,9 +116,9 @@ def overview(site):
         <a class="rq-photo" data-local href="{site.local(site.family_url('H1')+'#'+rid)}"><img src="{site.asset('assets/h1-'+key+'.webp')}" alt="" loading="lazy" width="1440" height="936"><small>▶ {rid} · {tr('录像','Replay')}</small></a>
         <a data-local href="{site.local(f'research.html#rq{i}')}"><h3><b>RQ{i}</b>{tr(zh,en)}</h3>{tr(body,text,'p')}</a></article>''' for i,(key,rid,zh,en,body,text) in enumerate(questions,1))
     body = f'''<section class="wrap opening"><div>
-        <p class="eyebrow">ROBOSCOPEBENCH &nbsp; / &nbsp; EMBODIED REASONING</p>
-        <h1>{tr('机器人知道自己的','Does a robot know')}{tr('能力边界吗？','its own limits?','em')}</h1>
-        {tr('给机器人一个目标，让它编写控制代码，在物理仿真中尝试不同工具和动作。它能找到适合自己的办法，也能在无解时安全退出吗？','A coding agent controls a robot in physics simulation. Can it find the right tool, adapt to the body it controls, and stop safely when a goal is impossible?','p','class="lead"')}
+        <p class="eyebrow">{tr('具身推理与工具使用','Embodied reasoning')}</p>
+        <h1 lang="en">{site.e(site.NAME)} <span>{site.e(site.CONFIG['paper_subtitle'])}</span></h1>
+        {tr('机器人知道自己的能力边界吗？在物理仿真中，智能体编写控制代码，选择工具，针对不同机器人调整动作，并在目标不可行时安全退出。','Does a robot know its own limits? In physics simulation, a coding agent chooses tools, adapts its plan to the robot it controls and must exit safely when a goal is impossible.','p','class="lead"')}
         <div class="hero-actions">{link('benchmark.html','探索基准设计','Explore the benchmark','button')}{link('results.html','查看实验结果','View results','button secondary')}</div>
       </div>{stage_view(site)}</section>
       <div class="wrap fact-row">{stats}</div>
@@ -130,6 +130,5 @@ def overview(site):
       <section class="section" id="categories"><div class="wrap"><div class="section-head"><div><p class="eyebrow">REFERENCE RUNS</p>
         {tr('任务图集','Task gallery','h2')}</div>{link('tasks/search.html','查找具体任务','Find a specific task')}</div>
         {site.family_gallery()}{site.gallery_note()}</div></section>{site.cta()}'''
-    site.page('index.html','RoboScopeBench · 机器人的工具使用与能力判断',
-              'RoboScopeBench · Embodied reasoning and tool use',site.CONFIG['intro_zh'],body,
+    site.page('index.html',site.PAPER_TITLE,site.PAPER_TITLE,site.CONFIG['intro_zh'],body,
               active='home',image=site.BASE+'assets/h1-grasp.webp')

@@ -272,7 +272,13 @@ def main():
         require(bool(doc.meta.get('description')),f'{rel}: no description')
         require(bool(doc.meta.get('keywords')),f'{rel}: no keywords')
         require(bool(doc.meta.get('og:image')),f'{rel}: no sharing poster')
-        require(doc.meta.get('og:site_name')=='RoboScopeBench',f'{rel}: incorrect site name')
+        require(doc.meta.get('og:site_name')==config['name'],f'{rel}: incorrect site name')
+        require(config['name'] in doc.meta.get('og:title',''),f'{rel}: missing benchmark name in sharing title')
+        if rel=='index.html':
+            require(doc.meta.get('og:title')==config['name']+': '+config['paper_subtitle'],'Missing full paper title')
+        require(sum(urlsplit(img.get('src','')).path==PREFIX+'assets/scope.svg' for img in doc.images)==2,
+                f'{rel}: expected the robot logo in the header and footer')
+        require(any(urlsplit(href).path==PREFIX+'assets/roboscopebench.png' for href in doc.links),f'{rel}: missing touch icon')
         require({'main-nav','language-toggle','main'}<=set(doc.ids),f'{rel}: missing navigation or language controls')
         require(any(urlsplit(href).path==PREFIX+'assets/site.js' for href in doc.links),f'{rel}: missing navigation script')
         text=' '.join(doc.text)
