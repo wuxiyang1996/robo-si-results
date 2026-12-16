@@ -53,7 +53,7 @@ Keep the 14 original tool-scene layer declarations separately in `source_scene_l
 
 `results.html` shows the five systems with 246 retained results each in the paper. The separate leaderboard includes Opus 5.5 with partial coverage. The site build reads the native scores and success flags from `site/content/model-case-results.csv`, task labels from `task_facets.json` and ordered robot rosters from `benchmark-rosters.csv`. The roster records the controlled team, including repeated robots. A list of platform tags alone cannot recover that information.
 
-Keep the paper snapshot and the seven PDFs under `site/figures/` synchronized. The build checks the main table, credit totals, category counts, robot groups and overlap against the paper. The export at `data/roboscope-results.csv` has one row per configuration, with 0–1 scores, explicit pass flags and pipe-separated matched IDs. Safe exits match feasible goals by family, roster and tool set. The multi-roster comparison only counts feasible goals.
+The build checks the main table, credit totals, category counts, robot groups and overlap against the paper. The export at `data/roboscope-results.csv` has one row per configuration, with 0–1 scores, explicit pass flags and pipe-separated matched IDs. Safe exits match feasible goals by family, roster and tool set. The multi-roster comparison only counts feasible goals.
 
 Check the category plot in all three modes, including the empty categories for safe exits. Test the table switch, case search, the two appendix views at `results.html?view=robots#explore` and `results.html?view=exits#explore`, keyboard access to the detail dialog and the links to reference demonstrations in both languages.
 

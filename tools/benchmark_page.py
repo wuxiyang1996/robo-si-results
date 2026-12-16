@@ -1,8 +1,7 @@
-"""Render the bilingual paper figures with a static score table and public CSV."""
+"""Render the bilingual interactive results with a static score table and public CSV."""
 import csv
 import io
 import json
-import shutil
 from statistics import mean
 
 from benchmark_data import benchmark_data
@@ -16,15 +15,6 @@ CATEGORIES = {
     'deformable': ('柔性物体', 'Deformable'),
     'planning': ('多步规划', 'Planning'),
     'dynamic': ('动态响应', 'Dynamic'),
-}
-FIGURES = {
-    'roboscope-main-table': ('五套系统的原生均分', 'Native scores for five systems'),
-    'roboscope-evidence': ('六类任务与通过重叠', 'Pass rates and overlap'),
-    'figure8': ('任务族明细', 'Outcomes by family'),
-    'roboscope-goals': ('难度与机器人', 'Difficulty and robots'),
-    'roboscope-exits': ('退出与匹配目标', 'Exits and matched goals'),
-    'figure6': ('可行性判断与退出案例', 'Feasibility and exit judgments'),
-    'figure7': ('工具使用、恢复与拒绝案例', 'Tool use, recovery and refusal'),
 }
 
 
@@ -40,10 +30,6 @@ def export_data(site, data):
                          '|'.join(case['matches']), *case['scores'], *map(int, case['passed'])])
     target = site.OUT / 'data/roboscope-results.csv'
     target.write_bytes(out.getvalue().encode('utf-8-sig'))
-    (site.OUT / 'figures').mkdir(exist_ok=True)
-    for key in FIGURES:
-        path = site.SOURCE / f'figures/{key}.pdf'
-        shutil.copyfile(path, site.OUT / 'figures' / path.name)
 
 
 def main_table(site, data):
@@ -100,18 +86,13 @@ def render_benchmark(site):
             f'<button type="button" data-value="{key}" aria-pressed="{str(i == 0).lower()}">{tr(zh, en)}</button>'
             for i, (key, zh, en) in enumerate(options)) + '</div>'
 
-    def pdf(key):
-        return (f'<a href="{site.local("figures/" + key + ".pdf")}" target="_blank" rel="noopener">'
-                f'{tr(*FIGURES[key])}<small>PDF ↗</small></a>')
-
     assets = f'''<link rel="stylesheet" href="{site.asset("assets/results.css")}">
         <script defer src="{site.asset("assets/results.js")}"></script>'''
     title = ('RoboScopeBench 实验结果', 'RoboScopeBench results')
     header = f'''<header class="rs-intro">
         <div><p class="eyebrow">{tr('5 套系统　/　29 个任务族　/　246 项配置','5 systems　/　29 families　/　246 configurations')}</p>
         {tr(*title,'h1')}</div>
-        <div class="rs-downloads"><a href="#figures">{tr('论文图表','Paper figures')} ↓</a>
-        <a download href="{site.local('data/roboscope-results.csv')}"><svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>{tr('下载 CSV','Download CSV')}</a></div>
+        <a class="rs-download" download href="{site.local('data/roboscope-results.csv')}"><svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>{tr('下载 CSV','Download CSV')}</a>
         </header>
         {tr('Fable 5.2 通过了 63 项配置，Astra 通过了 27 项。两者各通过 12 项安全退出，其中 8 项重合。36 项的差距全部来自可行目标。',
             'Fable 5.2 passed 63 configurations and Astra passed 27. Each passed 12 safe exits, with eight in common. Feasible goals accounted for the entire 36-pass gap.',
@@ -138,15 +119,9 @@ def render_benchmark(site):
         <div class="rs-line">{tr('逐项查看结果','Explore the configurations','h2')}
         {switch('view',[('families','任务族','Families'),('robots','难度与机器人','Difficulty & robots'),('exits','匹配退出','Matched exits')])}</div>
         <div id="rs-explorer"></div></section>'''
-    sources = f'''<section class="rs-block" id="figures">
-        {tr('论文原图','Paper figures','h2')}
-        <div class="rs-files">{''.join(map(pdf, list(FIGURES)[:5]))}</div>
-        {tr('补充案例','Case studies','h3')}
-        {tr('安全退出和拒绝理由分开评估。可行性图的局部审查采用 12 月 6 日的快照，恢复案例来自独立的开发运行。','Physical exits and refusal rationales were evaluated separately. The feasibility audit uses a December 6 snapshot. The recovery example comes from a separate development run.','p','class="rs-copy"')}
-        <div class="rs-files">{pdf('figure6')}{pdf('figure7')}</div></section>'''
     dialog = f'''<dialog id="rs-detail" aria-labelledby="rs-detail-title"><header><h2 id="rs-detail-title"></h2>
         <form method="dialog"><button autofocus aria-label="关闭 / Close">×</button></form></header>
         <div id="rs-detail-body"></div></dialog>'''
-    body = f'''{assets}<div class="rs-page wrap">{header}{overview}{matrix}{explore}{sources}{dialog}
+    body = f'''{assets}<div class="rs-page wrap">{header}{overview}{matrix}{explore}{dialog}
         <script type="application/json" id="rs-data">{payload}</script></div>'''
     site.page('results.html', *title, 'RoboScopeBench 五套系统在 246 项机器人配置上的得分、通过率与交互图表。', body, active='results')

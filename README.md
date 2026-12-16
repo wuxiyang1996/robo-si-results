@@ -38,7 +38,6 @@ Each video presents a reference execution, with its goal, scene conditions and d
 | `tools/workspace_leaderboard_page.py` | Render model results, family summaries and all task rows |
 | `tools/benchmark_data.py`, `tools/benchmark_page.py` | Validate and render the five-system paper results and downloadable CSV |
 | `site/content/benchmark-rosters.csv` | Controlled robot rosters in paper figure order |
-| `site/figures/` | Original results and case-study PDFs |
 | `tools/build_site.py` | Generate the publishable `dist/` directory |
 
 ## Build and preview
