@@ -15,6 +15,7 @@ import subprocess
 import re
 import sys
 from workspace_leaderboard_page import render_leaderboard
+from benchmark_page import render_benchmark
 from research_page import render_research
 from playback_media import materialize_media
 
@@ -56,7 +57,7 @@ def write(path, content):
     target.write_text(content, encoding='utf-8')
 
 def header(active):
-    nav = [('research.html','研究问题','Research','research'),('tasks/','任务图集','Tasks','tasks'),('leaderboard.html','排行榜','Leaderboard','leaderboard'),('guide.html','使用与下载','Get started','guide')]
+    nav = [('research.html','研究问题','Research','research'),('tasks/','任务图集','Tasks','tasks'),('results.html','实验结果','Results','results'),('leaderboard.html','排行榜','Leaderboard','leaderboard'),('guide.html','使用与下载','Get started','guide')]
     items = ''.join(f'<a data-local href="{local(path)}"'+(' aria-current="page"' if key==active else '')+'>'+tr(zh,en)+'</a>' for path,zh,en,key in nav)
     return f'''<a class="skip-link" href="#main">{tr('跳到正文','Skip to content')}</a>
     <header class="site-nav"><div class="wrap nav-inner"><a class="brand" data-local href="{PREFIX}">Embodied Terminal-Bench<small>ROBO-SI</small></a>
@@ -182,7 +183,7 @@ def cta():
 
 def home():
     contributions=''.join(f'<article class="contribution"><span class="number">0{i}</span><div>{tr(x["title_zh"],x["title_en"],"h2")}{tr(x["body_zh"],x["body_en"],"p")}</div></article>' for i,x in enumerate(CONFIG['contributions'],1))
-    body=f'''<section class="hero"><div class="wrap"><p class="eyebrow">CODE · EXPERIMENT · PHYSICAL ACTION</p>{tr(CONFIG['research_question_zh'],CONFIG['research_question_en'],'h1')}{tr(CONFIG['intro_zh'],CONFIG['intro_en'],'p','class="lead"')}<div class="hero-actions">{link('#categories','观看任务演示','Explore the tasks','button')}{link('research.html','阅读研究问题','Read the research')}</div></div></section>
+    body=f'''<section class="hero"><div class="wrap"><p class="eyebrow">CODE · EXPERIMENT · PHYSICAL ACTION</p>{tr(CONFIG['research_question_zh'],CONFIG['research_question_en'],'h1')}{tr(CONFIG['intro_zh'],CONFIG['intro_en'],'p','class="lead"')}<div class="hero-actions">{link('#categories','观看任务演示','Explore the tasks','button')}{link('results.html','查看交互式实验结果','Explore interactive results','button secondary')}{link('research.html','阅读研究问题','Read the research')}</div></div></section>
     <div class="wrap"><div class="contributions">{contributions}</div></div><section class="section" id="categories"><div class="wrap"><div class="section-head"><div><p class="eyebrow">THE TASK GALLERY</p>{tr('任务图集','Task gallery','h2')}{tr('播放代表演示，或打开任务查看它符合哪些难度等级。同一任务可以同时标为 L1 和 L2。','Play a reference demonstration or open a task to see its difficulty tags. A task can qualify for both L1 and L2.','p')}</div>{link('tasks/search.html','查找具体任务','Find a specific task')}</div>{family_gallery()}{gallery_note()}</div></section>{cta()}'''
     page('index.html',CONFIG['research_question_zh'],CONFIG['research_question_en'],CONFIG['intro_zh'],body,active='home')
 
@@ -403,6 +404,7 @@ def main():
         shutil.copyfile(qa_path,OUT/'data/browser-review.json')
     home();directory();categories();families();documents();not_found()
     render_leaderboard(sys.modules[__name__])
+    render_benchmark(sys.modules[__name__])
     tracked=subprocess.check_output(['git','ls-tree','-r','-z','--name-only',CONFIG['archive_commit']],cwd=ROOT).decode('utf-8').rstrip('\0').split('\0')
     routes=legacy_redirects([p for p in tracked if p.endswith('.html')])
     public={'categories':CONFIG['categories'],'families':FAMILIES,'tasks':TASKS,'facets':FACETS,'unique_recordings':len(RECORDS),'public_configurations':CATALOG['public_configurations']}

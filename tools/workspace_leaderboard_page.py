@@ -37,7 +37,7 @@ def render_leaderboard(site):
     hero='<section class="page-hero"><div class="wrap"><p class="eyebrow">RESULTS &amp; LEADERBOARD</p>'
     hero+=tr('Robo-SI 排行榜','Robo-SI leaderboard','h1')
     hero+=tr('六个模型在 29 个任务族、246 项配置上的原生评测结果。','Native evaluation results for six models across 29 task families and 246 configurations.','p','class="lead"')
-    hero+=link('tasks/search.html','按能力等级查找任务','Browse tasks by capability level')
+    hero+='<div class="hero-actions">'+link('results.html','论文结果与交互图表（5 套系统）','Interactive paper results (5 systems)')+link('tasks/search.html','按能力等级查找任务','Browse tasks by capability level')+'</div>'
     hero+='</div></section>'
 
     counts=Counter(t['status'] for t in tasks)

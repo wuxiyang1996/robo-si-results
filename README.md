@@ -7,6 +7,7 @@
 This repository hosts the public research site and reference-video gallery. GitHub Pages is the main destination; the site presents the research questions, six task categories, task-family galleries, and an execution guide in Chinese and English.
 
 - [任务目录 / Tasks](https://wuxiyang1996.github.io/robo-si-results/tasks/)
+- [RoboScopeBench 论文结果与交互图 / Interactive results](https://wuxiyang1996.github.io/robo-si-results/results.html)
 - [排行榜与评测结果 / Leaderboard](https://wuxiyang1996.github.io/robo-si-results/leaderboard.html)
 - [研究问题 / Research](https://wuxiyang1996.github.io/robo-si-results/research.html)
 - [运行与评分 / Execution guide](https://wuxiyang1996.github.io/robo-si-results/guide.html)
@@ -35,6 +36,9 @@ Each video presents a reference execution, with its goal, scene conditions and d
 | `tools/import_leaderboard.py` | Import a local result bundle without rerunning experiments |
 | `tools/import_workspace_results.py` | Import verified native scores across all retained Astra campaigns |
 | `tools/workspace_leaderboard_page.py` | Render model results, family summaries and all task rows |
+| `tools/benchmark_data.py`, `tools/benchmark_page.py` | Validate and render the five-system paper results and downloadable CSV |
+| `site/content/benchmark-rosters.csv` | Controlled robot rosters in paper figure order |
+| `site/figures/` | Original results and case-study PDFs |
 | `tools/build_site.py` | Generate the publishable `dist/` directory |
 
 ## Build and preview

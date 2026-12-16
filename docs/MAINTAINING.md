@@ -49,11 +49,19 @@ Assign each recording the applicable values from `l1`, `l2` and `l3` in ascendin
 
 Keep the 14 original tool-scene layer declarations separately in `source_scene_layer`, with `value` (`layer-1`, `layer-2` or `layer-3`), `note_zh`, `note_en`, and `sources`. Other records use `null`. These source layers describe the proposal's cumulative, same-seed tool scenes and appear as “原始工具场景层 / Original tool-scene layer”; they use a separate field from the task's difficulty tags. Website difficulty metadata remains separate from evaluated-agent observations and prompts. Public copies are emitted in `data/task-facets.json` and `data/task-index.json`.
 
+## RoboScopeBench results
+
+`results.html` shows the five systems with 246 retained results each in the paper. The separate leaderboard includes Opus 5.5 with partial coverage. The site build reads the native scores and success flags from `site/content/model-case-results.csv`, task labels from `task_facets.json` and ordered robot rosters from `benchmark-rosters.csv`. The roster records the controlled team, including repeated robots. A list of platform tags alone cannot recover that information.
+
+Keep the paper snapshot and the seven PDFs under `site/figures/` synchronized. The build checks the main table, credit totals, category counts, robot groups and overlap against the paper. The export at `data/roboscope-results.csv` has one row per configuration, with 0–1 scores, explicit pass flags and pipe-separated matched IDs. Safe exits match feasible goals by family, roster and tool set. The multi-roster comparison only counts feasible goals.
+
+Check the category plot in all three modes, including the empty categories for safe exits. Test the table switch, case search, the two appendix views at `results.html?view=robots#explore` and `results.html?view=exits#explore`, keyboard access to the detail dialog and the links to reference demonstrations in both languages.
+
 ## Routes and local checks
 
 The project prefix is `/robo-si-results/`. Current routes are:
 
-- `index.html`, `research.html`, `guide.html`
+- `index.html`, `research.html`, `guide.html`, `leaderboard.html`, `results.html`
 - `tasks/`
 - `tasks/search.html`
 - `tasks/categories/<id>.html`
