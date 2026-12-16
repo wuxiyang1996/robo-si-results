@@ -8,7 +8,7 @@
   const goals = cases.filter(c => !c.exit);
   const exits = cases.filter(c => c.matches.length).sort((a, b) => a.id.localeCompare(b.id));
   const catIds = ['dynamic', 'access', 'transport', 'contact', 'deformable', 'planning'];
-  const state = {scope: 'all', metric: 'score', view: 'families', category: 'dynamic',
+  const state = {scope: 'all', metric: 'score', measure: 'rate', category: 'dynamic',
     familyCategory: '', credit: '', query: '', matched: ''};
   const en = () => document.documentElement.lang === 'en';
   const t = (zh, english) => en() ? english : zh;
@@ -76,7 +76,7 @@
     const rings = [4, 3, 2, 1].map(n => `<circle r="${32*n}" fill="${n % 2 ? '#fff' : '#f3f6f9'}" stroke="#ccd6e0"/>`).join('');
     const axes = catIds.map((id, i) => {
       const [x, y] = polar(i, 128);
-      return `<line x2="${x}" y2="${y}" stroke="#cbd6df"/><line data-spoke="${id}" x2="${x}" y2="${y}" stroke="#8a6854" stroke-width="2"/>`;
+      return `<line x2="${x}" y2="${y}" stroke="#cbd6df"/><line data-spoke="${id}" x2="${x}" y2="${y}" stroke="#456479" stroke-width="2"/>`;
     }).join('');
     const scale = [1, 2, 3, 4].map(n =>
       `<text x="${-32*n - (n === 1 ? 7 : 0)}" y="4" text-anchor="middle">${max*n/4}</text>`).join('');
@@ -232,32 +232,41 @@
   }
 
   function drawRobots() {
+    const panel = $('#rs-robots');
     const singles = goals.filter(c => !c.team);
+    const platforms = [...new Set(singles.map(c => c.roster))];
     const groups = [
       [t('最高难度标签', 'Highest difficulty tag'), ['L1', 'L2', 'L3'].map(l => [l, goals.filter(c => c.level === l)])],
       [t('机器人数量', 'Number of robots'), [[t('单机器人', 'Single robot'), singles], [t('多机器人', 'Team'), goals.filter(c => c.team)]]],
-      [t('单机器人平台', 'Single-robot platform'), ['G1', 'R1', 'Stretch 3', 'A3', 'UR10e'].map(r => [r, singles.filter(c => c.roster === r)])]
+      [t('单机器人平台', 'Single-robot platform'), platforms.map(r => [r, singles.filter(c => c.roster === r)])
+        .sort((a, b) => b[1].length - a[1].length)]
     ];
-    const caption = t('通过数 · 均分', 'Passes · Score');
+    const isRate = state.measure === 'rate';
+    const metric = isRate ? rate : score;
+    const caption = isRate ? t('通过率', 'Pass rate') : t('原生均分 × 100', 'Mean score × 100');
+    const unit = isRate ? '%' : '';
     const rows = groups.map(([name, parts], section) => {
       const lines = parts.map(([title, group], row) => {
-        const [f, a] = [rate(group, 0), rate(group, 1)];
-        const stats = i => `<span class="rs-${i ? 'a' : 'f'}"><b>${fraction(group, i)}</b> · ${score(group, i).toFixed(2)}</span>`;
-        const tip = `${title} · Fable ${f.toFixed(2)}% · Astra ${a.toFixed(2)}%`;
-        return `<button type="button" class="rs-plot-row" data-group="${section}-${row}" data-tip="${tip}">
-          <strong>${title} <small>n = ${group.length}</small></strong>
+        const [f, a] = [metric(group, 0), metric(group, 1)];
+        const stats = (i, value) => `<span class="rs-observation rs-${i ? 'a' : 'f'}">
+          <b>${value.toFixed(2)}${unit}</b><small>${fraction(group, i)}</small></span>`;
+        const tip = [0, 1].map(i => `${models[i]}　${rate(group, i).toFixed(2)}% · ${t('均分', 'Score')} ${score(group, i).toFixed(2)}`).join('　');
+        const aria = [0, 1].map(i => `${models[i]} ${t('通过', 'passed')} ${fraction(group, i)}, ${rate(group, i).toFixed(2)}%, ${t('均分', 'score')} ${score(group, i).toFixed(2)}`).join('. ');
+        return `<button type="button" class="rs-plot-row" data-group="${section}-${row}" data-tip="${tip}" aria-label="${esc(title)}, ${aria}" aria-haspopup="dialog">
+          <strong>${esc(title)} <small>n = ${group.length}</small></strong>
           <span class="rs-scale" aria-hidden="true"><i style="left:${Math.min(f,a)}%;width:${Math.abs(f-a)}%"></i>
             <b class="rs-f" style="left:${f}%"></b><b class="rs-a" style="left:${a}%"></b></span>
-          ${stats(0)}${stats(1)}</button>`;
+          ${stats(0, f)}${stats(1, a)}</button>`;
       }).join('');
       return `<h3 class="rs-band">${name}</h3>${lines}`;
     }).join('');
-    explorer.innerHTML = `<p class="rs-copy">${t('前两组分别统计同一批 224 项可行目标，末组仅含 176 项单机器人配置。点选一行可看具体任务。','The first two groups each cover the same 224 feasible goals. The last covers 176 single-robot cases. Select a row for the underlying tasks.')}</p>
-      <div class="rs-plot-row rs-plot-head"><strong>${t('通过率','Pass rate')}</strong>
-        <div class="rs-axis">${[0, 25, 50, 75, 100].map(x => `<span>${x}%</span>`).join('')}</div>
-        <span class="rs-f">● Fable 5.2 <small>${caption}</small></span><span class="rs-a">◆ Astra <small>${caption}</small></span></div>
-      ${rows}<p class="rs-note">${t('均分为原生均分 × 100。各平台的任务构成不同，例如 UR10e 的 5 项配置全是乒乓球任务。','Scores are native means × 100. Task mixes vary by platform. All five UR10e configurations involve table tennis.')}</p>`;
-    explorer.querySelectorAll('[data-group]').forEach(btn => {
+    const count = t('通过数 / 配置数', 'Passes / cases');
+    panel.innerHTML = `<p class="rs-copy">${t(`难度和机器人数量两组各统计同一批 ${goals.length} 项可行目标。平台对比只包含 ${singles.length} 项单机器人配置。点选任意一行查看任务和得分。`,`The first two groups each cover the same ${goals.length} feasible goals. The platform comparison covers ${singles.length} single-robot cases. Select any row to inspect the tasks and scores.`)}</p>
+      <div class="rs-plot-row rs-plot-head"><strong>${caption}</strong>
+        <div class="rs-axis">${[0, 25, 50, 75, 100].map(x => `<span>${x}${unit}</span>`).join('')}</div>
+        <span class="rs-f">● Fable 5.2 <small>${count}</small></span><span class="rs-a">◆ Astra <small>${count}</small></span></div>
+      ${rows}<p class="rs-note">${t('原生均分包含部分得分。平台间的任务构成不同，例如 UR10e 的 5 项配置全是乒乓球任务。','Mean scores include partial credit. Task mixes vary by platform. All five UR10e configurations involve table tennis.')}</p>`;
+    panel.querySelectorAll('[data-group]').forEach(btn => {
       const [section, row] = btn.dataset.group.split('-');
       const [title, group] = groups[section][1][row];
       btn.onclick = () => showCases(title, group, btn.dataset.tip);
@@ -265,43 +274,62 @@
   }
 
   function drawExits() {
+    const panel = $('#rs-exits');
     const joint = (c, i) => c.passed[i] && c.matches.some(id => byId.get(id).passed[i]);
     const filters = [
       ['', t('全部匹配退出', 'All matched exits'), () => true],
-      ['f', t('Fable 联合通过', 'Fable passed both'), c => joint(c, 0)],
-      ['a', t('Astra 联合通过', 'Astra passed both'), c => joint(c, 1)],
-      ['both', t('两个系统都联合通过', 'Both systems passed both'), c => joint(c, 0) && joint(c, 1)]
+      ['f', t('Fable 联合通过', 'Joint pass by Fable'), c => joint(c, 0)],
+      ['a', t('Astra 联合通过', 'Joint pass by Astra'), c => joint(c, 1)],
+      ['both', t('两套系统均联合通过', 'Joint pass by both'), c => joint(c, 0) && joint(c, 1)],
+      ['neither', t('两套系统均未联合通过', 'Joint pass by neither'), c => !joint(c, 0) && !joint(c, 1)]
     ];
-    const visible = exits.filter(filters.find(([key]) => key === state.matched)[2]);
-    const items = visible.map(c => {
+    const items = exits.map(c => {
       const matched = c.matches.map(id => byId.get(id));
+      const verdict = i => c.passed[i] ? t('通过', 'Pass') : t('未通过', 'Fail');
       const results = i => {
         const dots = matched.map(g => `<i class="${g.passed[i] ? 'filled' : ''}"></i>`).join('');
         return `<span class="rs-exit-result rs-${i ? 'a' : 'f'} ${joint(c, i) ? 'joint' : ''}">
-          <strong>${c.passed[i] ? t('通过', 'Pass') : t('未通过', 'Fail')}</strong>
-          <span aria-hidden="true">${dots}</span><b>${fraction(matched, i)}</b></span>`;
+          <strong>${verdict(i)}</strong><span aria-hidden="true">${dots}</span><b>${fraction(matched, i)}</b></span>`;
       };
-      return `<button class="rs-exit-row" data-exit="${esc(c.id)}" type="button">
-        <span><b>${esc(c.id)}</b>　${esc(c.roster)}<small>${c.tools.map(k => label(tools[k])).join(' · ')}</small></span>
+      const summary = [0, 1].map(i => `${models[i]} ${t('退出','exit')} ${verdict(i)}, ${t('匹配目标通过数','goals passed')} ${fraction(matched, i)}`).join('. ');
+      const toolLabels = c.tools.map(k => label(tools[k])).join(' · ');
+      return `<button class="rs-exit-row" data-exit="${esc(c.id)}" type="button" aria-haspopup="dialog"
+        aria-label="${esc(c.id)}, ${esc(c.roster)}, ${toolLabels}. ${summary}">
+        <span><b>${esc(c.id)}</b>　${esc(c.roster)}<small>${toolLabels}</small></span>
         ${results(0)}${results(1)}</button>`;
-    }).join('');
+    });
     const caption = t('退出 · 匹配目标通过数','Exit · Goals passed');
-    explorer.innerHTML = `<p class="rs-copy">${t('22 项安全退出中，17 项能在相同任务族、机器人组合和工具类型下匹配到可行目标。共 47 条匹配关系，涉及 33 个不同目标。','Of 22 safe exits, 17 have feasible goals with the same family, robot roster and tool types. The 47 matches cover 33 distinct goals.')}</p>
-      <div class="rs-line rs-exit-tools"><span>${t('同时通过退出和至少一个匹配目标','Passed the exit and at least one matched goal')}　
-      <b class="rs-f">● Fable 3/17</b>　<b class="rs-a">◆ Astra 4/17</b></span>
-      <select id="rs-matched" aria-label="${t('筛选退出','Filter exits')}">${options(filters, state.matched)}</select></div>
+    const totals = [0, 1].map(i => `${exits.filter(c => joint(c, i)).length}/${exits.length}`);
+    const matchIDs = exits.flatMap(c => c.matches);
+    const uniqueGoals = new Set(matchIDs).size;
+    const n = cases.length - goals.length;
+    panel.innerHTML = `<p class="rs-copy">${t(
+      `${n} 项安全退出中，${exits.length} 项能在相同任务族、机器人组合和工具类型下匹配到可行目标。共 ${matchIDs.length} 条匹配关系，涉及 ${uniqueGoals} 个不同目标。`,
+      `Of ${n} safe exits, ${exits.length} have feasible goals with the same family, robot roster and tool types. The ${matchIDs.length} matches cover ${uniqueGoals} distinct goals.`)}</p>
+      <div class="rs-line rs-exit-tools">
+        <div class="rs-joint-key">${t('同时通过退出和至少一个匹配目标','Passed the exit and at least one matched goal')}
+          <b class="rs-f">● Fable ${totals[0]}</b><b class="rs-a">◆ Astra ${totals[1]}</b></div>
+        <div class="rs-exit-filter"><select id="rs-matched" aria-label="${t('筛选退出','Filter exits')}">${options(filters, state.matched)}</select>
+          <span id="rs-matched-count" role="status"></span></div></div>
       <div class="rs-exit-row rs-exit-head"><span>${t('退出配置与工具', 'Exit and tools')}</span>
         <span class="rs-f">Fable 5.2 <small>${caption}</small></span><span class="rs-a">Astra <small>${caption}</small></span></div>
-      ${items}<p class="rs-note">${t('实心点代表通过的目标，底色代表联合通过。点选可查看对应目标。退出动作与拒绝理由分开评估。','Filled dots mark passed goals. Shading indicates a joint pass. Select a row to inspect the matches. Exit behavior and refusal rationales are assessed separately.')}</p>`;
-    $('#rs-matched').onchange = event => { state.matched = event.target.value; drawExits(); $('#rs-matched').focus(); };
-    explorer.querySelectorAll('[data-exit]').forEach(btn => {
+      <div id="rs-matched-rows"></div>
+      <p class="rs-note">${t('实心点代表通过的目标，底色代表联合通过。点选可查看对应目标。退出动作与拒绝理由分开评估。','Filled dots mark passed goals. Shading indicates a joint pass. Select a row to inspect the matches. Exit behavior and refusal rationales are assessed separately.')}</p>`;
+    const container = $('#rs-matched-rows');
+    const filter = () => {
+      const match = filters.find(([key]) => key === state.matched)[2];
+      const visible = items.filter((_, i) => match(exits[i]));
+      container.innerHTML = visible.join('');
+      $('#rs-matched-count').textContent = `${visible.length} / ${exits.length}`;
+    };
+    $('#rs-matched').onchange = event => { state.matched = event.target.value; filter(); };
+    container.onclick = event => {
+      const btn = event.target.closest('[data-exit]');
+      if (!btn) return;
       const c = byId.get(btn.dataset.exit);
-      btn.onclick = () => showCases(c.id, [c, ...c.matches.map(id => byId.get(id))], t('首项为安全退出，其后为匹配的可行目标。','The exit is listed first, followed by its matched goals.'));
-    });
-  }
-
-  function drawExplorer() {
-    ({families: drawFamilies, robots: drawRobots, exits: drawExits})[state.view]();
+      showCases(c.id, [c, ...c.matches.map(id => byId.get(id))], t('首项为安全退出，其后为匹配的可行目标。','The exit is listed first, followed by its matched goals.'));
+    };
+    filter();
   }
 
   const switches = [...page.querySelectorAll('[data-switch]')];
@@ -323,7 +351,9 @@
     refresh();
     drawRadar();
     drawOverlap();
-    drawExplorer();
+    drawFamilies();
+    drawRobots();
+    drawExits();
   }
   switches.forEach(control => control.addEventListener('click', event => {
     const btn = event.target.closest('button');
@@ -336,8 +366,34 @@
     history.replaceState(null, '', url);
     refresh();
     if (key === 'scope') drawRadar();
-    if (key === 'view') drawExplorer();
+    if (key === 'measure') drawRobots();
   }));
+
+  const navigation = $('.rs-jumps');
+  const jumps = [...navigation.querySelectorAll('a')];
+  const jumpTargets = jumps.map(a => $(a.hash));
+  let currentJump;
+  function markSection() {
+    const top = navigation.getBoundingClientRect().bottom + 55;
+    const active = jumpTargets.filter(section => section.getBoundingClientRect().top <= top).length - 1;
+    const next = jumps[Math.max(0, active)];
+    if (next === currentJump) return;
+    currentJump?.removeAttribute('aria-current');
+    currentJump = next;
+    currentJump.setAttribute('aria-current', 'location');
+  }
+
+  // Older shared links selected a single view within #explore.
+  function migrateView() {
+    const url = new URL(location.href);
+    const old = url.searchParams.get('view');
+    if (!['families', 'robots', 'exits'].includes(old)) return;
+    url.searchParams.delete('view');
+    const jump = url.hash === '#explore' && old !== 'families';
+    if (jump) url.hash = old;
+    history.replaceState(null, '', url);
+    if (jump) $(url.hash).scrollIntoView({behavior: 'instant'});
+  }
 
   // One tooltip for the entire atlas, constrained to the visible viewport.
   const tooltip = document.createElement('div');
@@ -358,10 +414,12 @@
   }
   ['focusin','pointerover'].forEach(name => page.addEventListener(name, showTip));
   ['focusout','pointerout','click'].forEach(name => page.addEventListener(name, hideTip));
-  window.addEventListener('scroll', hideTip, {passive: true});
+  window.addEventListener('scroll', () => { hideTip(); markSection(); }, {passive: true});
   window.addEventListener('keydown', event => { if (event.key === 'Escape') hideTip(); });
-  window.addEventListener('popstate', restore);
+  window.addEventListener('popstate', () => { restore(); migrateView(); });
   $('#language-toggle').addEventListener('click', restore);
   restore();
   page.classList.add('rs-ready');
+  migrateView();
+  markSection();
 })();

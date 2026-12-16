@@ -1,14 +1,17 @@
-# Embodied Terminal-Bench · robo-si
+# RoboScopeBench · robo-si
 
 机器人能否通过写代码和做物理实验，发现工具的用途、判断自身能力，完成需要多步操作的任务？
 
 主站：[wuxiyang1996.github.io/robo-si-results](https://wuxiyang1996.github.io/robo-si-results/)
 
-This repository hosts the public research site and reference-video gallery. GitHub Pages is the main destination; the site presents the research questions, six task categories, task-family galleries, and an execution guide in Chinese and English.
+This repository hosts the bilingual RoboScopeBench site and reference videos. The paper evaluates 246 configurations across 29 task families and nine robot platforms. Explore the paper's figures, try the verifier examples, and trace results to individual reference recordings.
 
-- [任务目录 / Tasks](https://wuxiyang1996.github.io/robo-si-results/tasks/)
+- [基准设计 / Benchmark design](https://wuxiyang1996.github.io/robo-si-results/benchmark.html)
+- [任务图集 / Tasks](https://wuxiyang1996.github.io/robo-si-results/tasks/)
 - [RoboScopeBench 论文结果与交互图 / Interactive results](https://wuxiyang1996.github.io/robo-si-results/results.html)
 - [研究问题 / Research](https://wuxiyang1996.github.io/robo-si-results/research.html)
+- [A.2 难度与机器人 / Difficulty and robots](https://wuxiyang1996.github.io/robo-si-results/results.html#robots)
+- [A.3 退出与匹配目标 / Matched exits](https://wuxiyang1996.github.io/robo-si-results/results.html#exits)
 - [运行与评分 / Execution guide](https://wuxiyang1996.github.io/robo-si-results/guide.html)
 - [完整安装、环境恢复与 agent 测试手册](https://github.com/wuxiyang1996/robo-si/blob/main/doc/hf-246/README-zh.md)（需要仓库权限；HF 下载另需数据集权限）
 
@@ -28,7 +31,9 @@ Each video presents a reference execution, with its goal, scene conditions and d
 | `site/content/pages.json` | Bilingual research and installation / agent guide |
 | `site/content/tasks_*.json` | Task goals, scene conditions and demonstrated scope |
 | `site/content/task_facets.json` | Four-axis tags, applicable difficulty levels and their rationales, and original tool-scene layers |
-| `site/assets/` | CSS and browser JavaScript |
+| `site/assets/` | CSS, browser JavaScript and selected paper stills |
+| `tools/overview.py`, `tools/research_page.py` | Interactive shelf walkthrough, family wheel and verifier exercises |
+| `tools/benchmark.py`, `tools/variations.py` | Task families, robot coverage, matched exits, controlled variations, difficulty and protocol |
 | `data/video-gallery.json` | Preserved video receipt and provenance; not editorial copy |
 | `site/content/playback_media.json` | Same-origin browser files and their pinned release bundle |
 | `site/content/leaderboard.json` | Audited 246-task result snapshot and source SHA-256 hashes |

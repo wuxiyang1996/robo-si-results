@@ -82,9 +82,30 @@ def render_benchmark(site):
     payload = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
 
     def switch(name, options):
-        return '<div class="rs-switch" data-switch="' + name + '">' + ''.join(
+        scope = {'scope': '任务范围 / Task scope', 'metric': '主表指标 / Table metric',
+                 'measure': '分组指标 / Group metric'}[name]
+        return f'<div class="rs-switch" role="group" aria-label="{scope}" data-switch="{name}">' + ''.join(
             f'<button type="button" data-value="{key}" aria-pressed="{str(i == 0).lower()}">{tr(zh, en)}</button>'
             for i, (key, zh, en) in enumerate(options)) + '</div>'
+
+    sections = [
+        ('overview', '', '总览', 'Overview'),
+        ('scores', '', '主表', 'Scores'),
+        ('explore', 'A.1', '任务族', 'Families'),
+        ('robots', 'A.2', '难度与机器人', 'Difficulty & robots'),
+        ('exits', 'A.3', '匹配退出', 'Matched exits'),
+    ]
+    jumps = ''
+    for anchor, figure, zh, en in sections:
+        number = f'<b>{figure}</b>' if figure else ''
+        jumps += f'<a href="#{anchor}">{number}{tr(zh, en)}</a>'
+    jumps = f'<nav class="rs-jumps rs-interactive" aria-label="实验结果目录 / Results sections">{jumps}</nav>'
+
+    def appendix(anchor, zh, en, container, controls=''):
+        figure = next(f for sid, f, _, _ in sections if sid == anchor)
+        return f'''<section class="rs-block rs-appendix rs-interactive" id="{anchor}" aria-labelledby="{anchor}-title">
+            <div class="rs-line"><h2 id="{anchor}-title"><span class="rs-figure">{tr('图','Fig.')} {figure}</span>
+            {tr(zh, en)}</h2>{controls}</div><div id="{container}"></div></section>'''
 
     assets = f'''<link rel="stylesheet" href="{site.asset("assets/results.css")}">
         <script defer src="{site.asset("assets/results.js")}"></script>'''
@@ -115,13 +136,13 @@ def render_benchmark(site):
         {tr('均分包含部分得分，通过率只统计通过的配置。每列颜色越深，数值越高。','Means include partial credit. Pass rates count only native passes. Darker cells mark higher values within each column.','p','class="rs-copy"')}
         {main_table(site,data)}
         <p class="rs-note">{tr('每套系统的每个配置只计一次。各系统的观测信息、预算和重试规则有差异。','Each system contributes one outcome per configuration. Observations, budgets and retry rules varied across systems.')}</p></section>'''
-    explore = f'''<section class="rs-block rs-interactive" id="explore">
-        <div class="rs-line">{tr('逐项查看结果','Explore the configurations','h2')}
-        {switch('view',[('families','任务族','Families'),('robots','难度与机器人','Difficulty & robots'),('exits','匹配退出','Matched exits')])}</div>
-        <div id="rs-explorer"></div></section>'''
+    explore = appendix('explore', '各任务族的得分明细', 'Scores by task family', 'rs-explorer')
+    measure = switch('measure', [('rate', '通过率', 'Pass rate'), ('score', '原生均分 × 100', 'Mean score × 100')])
+    robots = appendix('robots', '难度与机器人', 'Difficulty and robot platforms', 'rs-robots', measure)
+    exits = appendix('exits', '安全退出与匹配目标', 'Safe exits and matched goals', 'rs-exits')
     dialog = f'''<dialog id="rs-detail" aria-labelledby="rs-detail-title"><header><h2 id="rs-detail-title"></h2>
         <form method="dialog"><button autofocus aria-label="关闭 / Close">×</button></form></header>
         <div id="rs-detail-body"></div></dialog>'''
-    body = f'''{assets}<div class="rs-page wrap">{header}{overview}{matrix}{explore}{dialog}
+    body = f'''{assets}<div class="rs-page wrap">{header}{jumps}{overview}{matrix}{explore}{robots}{exits}{dialog}
         <script type="application/json" id="rs-data">{payload}</script></div>'''
     site.page('results.html', *title, 'RoboScopeBench 五套系统在 246 项机器人配置上的得分、通过率与交互图表。', body, active='results')

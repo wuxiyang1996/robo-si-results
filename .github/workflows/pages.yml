@@ -31,7 +31,10 @@ jobs:
           python3 tools/check_site.py --root dist
           python3 tools/check_leaderboard.py
           node --check site/assets/site.js
-          node --check site/assets/leaderboard.js
+          node --check site/assets/overview.js
+          node --check site/assets/questions.js
+          node --check site/assets/benchmark.js
+          node --check site/assets/variations.js
           node --check site/assets/results.js
       - uses: actions/upload-pages-artifact@v4
         with:

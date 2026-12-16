@@ -13,6 +13,26 @@
     if(select)select.value=[...select.options].some(option=>option.value===value)?value:'';
   }
   const toggle=document.getElementById('language-toggle');
+  const menu=document.querySelector('.nav-menu');
+  if(menu){
+    menu.hidden=false;
+    const header=menu.closest('.site-nav');
+    const setOpen=open=>{
+      header.classList.toggle('is-open', open);
+      menu.setAttribute('aria-expanded',String(open));
+    };
+    menu.addEventListener('click',event=>{
+      setOpen(!header.classList.contains('is-open'));
+      if(!event.detail&&header.classList.contains('is-open'))header.querySelector('.main-nav a').focus();
+    });
+    document.addEventListener('click',event=>{
+      if(!header.contains(event.target)||event.target.closest('a'))setOpen(false);
+    });
+    document.addEventListener('focusin',event=>{if(!header.contains(event.target))setOpen(false)});
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&header.classList.contains('is-open')){setOpen(false);menu.focus()}
+    });
+  }
   function translate(){
     document.documentElement.lang=lang==='en'?'en':'zh-CN';
     document.querySelectorAll('[data-zh][data-en]').forEach(el=>{el.textContent=el.dataset[lang]});
@@ -20,7 +40,7 @@
     document.querySelectorAll('[data-label-zh]').forEach(el=>{el.setAttribute('aria-label',el.dataset[lang==='en'?'labelEn':'labelZh'])});
     if(toggle){toggle.textContent=text('English','中文');toggle.lang=lang==='en'?'zh-CN':'en';toggle.setAttribute('aria-label',text('Switch to English','切换到中文'))}
     const title=document.querySelector('title');if(title?.dataset[lang])title.textContent=title.dataset[lang];
-    document.querySelectorAll('a[data-local]').forEach(a=>{const u=new URL(a.href,location.href);lang==='en'?u.searchParams.set('lang','en'):u.searchParams.delete('lang');a.href=u.pathname+u.search+u.hash});
+    document.querySelectorAll('a[data-local]').forEach(a=>{const u=new URL(a.getAttribute('href'),location.href);lang==='en'?u.searchParams.set('lang','en'):u.searchParams.delete('lang');a.setAttribute('href',u.pathname+u.search+u.hash)});
     document.querySelectorAll('input[name=lang]').forEach(el=>{el.value=lang});
   }
   toggle?.addEventListener('click',()=>{lang=lang==='en'?'zh':'en';const u=new URL(location.href);lang==='en'?u.searchParams.set('lang','en'):u.searchParams.delete('lang');history.replaceState(null,'',u);translate()});
@@ -61,6 +81,7 @@
         });
       });
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.familyFilter===chosen)));
+      gallery.dispatchEvent(new CustomEvent('family-selection',{detail:chosen}));
       gallery.querySelectorAll('[data-category-caption]').forEach(el=>{el.hidden=el.dataset.categoryCaption!==chosen});
       gallery.querySelectorAll('[data-paused-family]').forEach(el=>{el.hidden=active.length>0||(chosen!=='all'&&el.dataset.familyCategory!==chosen)});
       count.dataset.zh=total+' 个任务族 · '+totalTasks+' 个任务';count.dataset.en=total+(total===1?' family':' families')+' · '+totalTasks+(totalTasks===1?' task':' tasks');count.textContent=text(count.dataset.zh,count.dataset.en);

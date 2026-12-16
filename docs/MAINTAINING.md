@@ -11,7 +11,11 @@ GitHub Pages at <https://wuxiyang1996.github.io/robo-si-results/> is the main de
 | `site/content/research_interactive.json` | Three evaluation tracks, seven sandbox components and their walkthrough, in both languages |
 | `site/content/tasks_*.json` | Bilingual task goals, scene constraints, and demonstrated scope |
 | `site/content/task_facets.json` | Four tag vocabularies, all applicable difficulty levels and their rationales, and original tool-scene layer evidence |
-| `site/assets/site.css` | Styling |
+| `site/assets/site.css`, `site/assets/design.css` | Base layout and shared styling |
+| `tools/overview.py`, `site/assets/overview.*` | Shelf walkthrough and selectable task distribution |
+| `tools/benchmark.py`, `site/assets/benchmark.*` | Robot and tool groupings, platform totals and exit matches |
+| `tools/variations.py`, `site/assets/variations.*` | Controlled variations, difficulty and protocol |
+| `site/assets/questions.*` | RQ scenarios, keyboard navigation and verifier states |
 | `site/assets/site.js` | Browser behavior |
 | `tools/build_site.py` | Current-page generation and legacy redirects |
 | `tools/research_page.py` | Research page composition and interactive component markup |
@@ -33,7 +37,7 @@ Use direct, natural prose in both languages. State the task goal, physical setup
 
 Typography is shared by all current pages in `site/assets/site.css`. Use `rem` for font sizes so browser font preferences remain effective. The default body is 18px at a 16px browser root, with most task and document text at 16–18px and secondary labels at 12–15px. Preserve the larger mobile sizes; allow navigation, filters and task labels to wrap instead of shrinking the text. Check long English labels as well as Chinese copy before publishing a typography change.
 
-The homepage and `tasks/` share a compact task-family gallery. Six category buttons and an “All” button filter 29 representative videos. Clicking a poster plays the video in that card; a separate title and task-count link opens the family's variants. The homepage and task gallery default to all 29 recorded families; explicit category links still select their requested category. Representatives come from `family_representatives` in the original media manifest, including `TT-R-G-U` for the arm-versus-humanoid example. Category pages use the same family cards; the single-family dynamic category directly shows its tasks. F3 remains a separate paused-design link with no invented recording. Keep the research question and three contributions above the homepage gallery.
+The homepage and `tasks/` share a compact task-family gallery. Six category buttons and an “All” button filter 29 representative videos. Clicking a poster plays the video in that card; a separate title and task-count link opens the family's variants. The homepage and task gallery default to all 29 recorded families; explicit category links still select their requested category. Representatives come from `family_representatives` in the original media manifest, including `TT-R-G-U` for the arm-versus-humanoid example. Category pages use the same family cards; the single-family dynamic category directly shows its tasks. F3 remains a separate paused-design link with no invented recording. The homepage links its three shelf examples to the H1 recordings and its research questions to the interactive H4 exercises.
 
 Category controls use native buttons with `aria-pressed`; play, retry and fullscreen controls are separate from navigation links. Preserve category selection when reloading or changing language, and keep all family links usable without JavaScript. Individual task pages retain their video players, search, and task filters. Videos load only after a click, pause when filtered out or offscreen, and offer native playback controls. Never wrap a player in a navigation link or use a release-download URL as the browser media source.
 
@@ -49,19 +53,33 @@ Assign each recording the applicable values from `l1`, `l2` and `l3` in ascendin
 
 Keep the 14 original tool-scene layer declarations separately in `source_scene_layer`, with `value` (`layer-1`, `layer-2` or `layer-3`), `note_zh`, `note_en`, and `sources`. Other records use `null`. These source layers describe the proposal's cumulative, same-seed tool scenes and appear as “原始工具场景层 / Original tool-scene layer”; they use a separate field from the task's difficulty tags. Website difficulty metadata remains separate from evaluated-agent observations and prompts. Public copies are emitted in `data/task-facets.json` and `data/task-index.json`.
 
+## Interactive paper figures
+
+Use the figure order in the manuscript. The filenames in the paper source have a different order.
+
+| Paper | Site | Data and stills |
+| --- | --- | --- |
+| 1 | `research.html#rq1` through `#rq3` | R1 examples from H4. Hypothetical decisions are separate from the measured pass flags in `model-case-results.csv`. |
+| 2 | `#walkthrough` and `#atlas-wheel` | H1 reference frames from `h1_stage_walkthrough` and the H1 examples. The wheel uses every recorded family in `video-gallery.json`. |
+| 3 | `benchmark.html#atlas`, `#platforms`, `#matches` | `benchmark_data.py` derives the groups and matches. Robot silhouettes and paired cabinet examples come from `roster_icons` and `m1_feasibility`. |
+| 4–5 | `benchmark.html#variations`, `#difficulty` | H1, M4 and F6 source references are listed in `variations.py`. |
+| 6 | `benchmark.html#protocol` | The H1S-03 camera probe and external views are separate runs from `protocol` and `protocol_external_views`. |
+
+Only the selected browser assets are included. The build runs without a checkout of the paper. When replacing a still, check its recorded ID, simulation time, target position and any overlay coordinates in both languages.
+
 ## RoboScopeBench results
 
 `results.html` shows the five systems with 246 retained results each in the paper. The former leaderboard URL redirects to the results page. Historical score and evidence downloads remain available at their original data URLs. The site build reads the native scores and success flags from `site/content/model-case-results.csv`, task labels from `task_facets.json` and ordered robot rosters from `benchmark-rosters.csv`. The roster records the controlled team, including repeated robots. A list of platform tags alone cannot recover that information.
 
 The build checks the main table, credit totals, category counts, robot groups and overlap against the paper. The export at `data/roboscope-results.csv` has one row per configuration, with 0–1 scores, explicit pass flags and pipe-separated matched IDs. Safe exits match feasible goals by family, roster and tool set. The multi-roster comparison only counts feasible goals.
 
-Check the category plot in all three modes, including the empty categories for safe exits. Test the table switch, case search, the two appendix views at `results.html?view=robots#explore` and `results.html?view=exits#explore`, keyboard access to the detail dialog and the links to reference demonstrations in both languages.
+Check the category plot in all three modes, including the empty categories for safe exits. Test the table switch, case search, the three expanded appendix sections at `#explore`, `#robots` and `#exits`, the older `?view=robots#explore` and `?view=exits#explore` bookmarks, keyboard access to the detail dialog and the links to reference demonstrations in both languages.
 
 ## Routes and local checks
 
 The project prefix is `/robo-si-results/`. Current routes are:
 
-- `index.html`, `research.html`, `guide.html`, `results.html`
+- `index.html`, `research.html`, `benchmark.html`, `guide.html`, `results.html`
 - `tasks/`
 - `tasks/search.html`
 - `tasks/categories/<id>.html`

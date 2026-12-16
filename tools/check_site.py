@@ -12,6 +12,8 @@ import re
 REPO=Path(__file__).resolve().parents[1]
 PREFIX='/robo-si-results/'
 BASE='https://wuxiyang1996.github.io'+PREFIX
+RESULT_SECTIONS=('overview','scores','explore','robots','exits')
+QUESTION_IDS=('rq1','rq2','rq3')
 
 class Document(HTMLParser):
     def __init__(self,path):
@@ -19,9 +21,13 @@ class Document(HTMLParser):
         self.ids=[];self.links=[];self.videos=[];self.figures=[];self.cards=[];self.images=[];self.headings=[];self.text=[];self.meta={};self.timelines=[];self.canonical=None;self.ignored=0
         self.family_tiles=[];self.family_filters=[];self.family_galleries=[];self.paused_families=[];self.current_family_tile=None;self.current_task_card=None;self.details=[]
         self.research_controls=[];self.research_panels=[];self.family_facet_dimension=None
+        self.interactive=[]
         self.feed(path.read_text(encoding='utf-8'))
+    def matching(self,attribute,tag=None):
+        return [a for element,a in self.interactive if attribute in a and (not tag or tag==element)]
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
+        if any(k.startswith('data-') and k not in ('data-zh','data-en') for k in a):self.interactive.append((tag,a))
         if a.get('id'):self.ids.append(a['id'])
         if tag=='button' and any(k in a for k in ('data-track-tab','data-sandbox-part','data-sandbox-step')):self.research_controls.append(a)
         if any(k in a for k in ('data-track-panel','data-sandbox-panel')):self.research_panels.append(a)
@@ -57,6 +63,89 @@ class Document(HTMLParser):
         if not self.ignored:
             self.text.append(data)
             if self.current_task_card is not None:self.current_task_card['text'].append(data)
+
+def check_interactive_pages(docs,records,family_categories,facets,questions,require):
+    """Check the published controls against the same task IDs as the galleries."""
+    sections={
+        'index.html':('walkthrough','stage-frames','atlas-wheel','categories'),
+        'benchmark.html':('atlas','platforms','matches','variations','difficulty','protocol'),
+        'research.html':QUESTION_IDS,
+        'results.html':(*RESULT_SECTIONS,'rs-radar','rs-criteria','rs-explorer','rs-robots','rs-exits','rs-detail','rs-data'),
+    }
+    modules={'index.html':('overview',),'benchmark.html':('benchmark','variations'),
+             'research.html':('questions',),'results.html':('results',)}
+    for rel,anchors in sections.items():
+        require(rel in docs,f'Missing interactive page {rel}')
+        if rel not in docs:continue
+        doc=docs[rel]
+        for anchor in anchors:require(anchor in doc.ids,f'{rel}: missing #{anchor}')
+        assets={urlsplit(link).path for link in doc.links}
+        for module in modules[rel]:
+            for ext in ('js','css'):
+                require(f'{PREFIX}assets/{module}.{ext}' in assets,f'{rel}: missing {module}.{ext}')
+    if sections.keys()-docs.keys():return
+
+    home=docs['index.html']
+    steps=home.matching('data-step','button')
+    scenes=home.matching('data-scene')
+    expected=['stool','grasp','lower','deliver']
+    require([b['data-step'] for b in steps]==[s['data-scene'] for s in scenes]==expected,
+            'Figure 2 must present the four stages in playback order.')
+    selected=[b['data-step'] for b in steps if b.get('aria-pressed')=='true']
+    require(len(selected)==1 and selected==[s['data-scene'] for s in scenes if 'hidden' not in s]
+            and all(b.get('aria-controls')=='stage-frames' for b in steps),'Figure 2 has inconsistent scene controls.')
+    counts=Counter(r['family'] for r in records.values())
+    categories=Counter(family_categories[r['family']] for r in records.values())
+    sectors=home.matching('data-sector','a')
+    require(Counter(a['data-sector'] for a in sectors)==Counter(counts.keys()),'Figure 2 must link each recorded family once.')
+    for a in sectors:
+        fid=a['data-sector']
+        require(a.get('data-group')==family_categories.get(fid) and a.get('data-count')==str(counts[fid])
+                and a.get('href')==f'{PREFIX}tasks/families/{fid}.html',f'Figure 2 has incorrect family data for {fid}.')
+    wheel=Counter((a['data-wheel'],a.get('data-count'),a.get('href')) for a in home.matching('data-wheel','a'))
+    require(wheel==Counter({(cid,str(n),'#'+cid):2 for cid,n in categories.items()}),
+            'Figure 2 category sectors and legend must match all six gallery counts and filters.')
+
+    benchmark=docs['benchmark.html']
+    atlas=Counter(a['data-atlas-family'] for a in benchmark.matching('data-atlas-family'))
+    require(len(atlas)==29 and atlas==Counter(counts.keys()),'Benchmark atlas must include each recorded family once.')
+    exits={rid for rid,tags in facets['records'].items() if 'safe-exit' in tags['task']}
+    matches=Counter(b['data-match-id'] for b in benchmark.matching('data-match-id','button'))
+    require(len(exits)==22 and matches==Counter(exits),'Matched goals must be selectable for all 22 safe exits.')
+    protocols=benchmark.matching('data-protocol','button')
+    require(len(protocols)==len({b['data-protocol'] for b in protocols})==3,'Expected three benchmark protocol buttons.')
+    require(Counter(a['data-vf-level'] for a in benchmark.matching('data-vf-level'))==Counter(['L1','L2','L3']),
+            'The difficulty figure must include all three levels.')
+    require({a['data-vf-controls'] for a in benchmark.matching('data-vf-controls')}=={'depth','tow','level','step','protocol'},
+            'Missing depth, towing, difficulty, recovery or protocol controls.')
+    for b in benchmark.matching('data-vf-play','button'):
+        require(b['data-vf-play'] in benchmark.ids,'Missing replay dialog for a variation.')
+
+    research=docs['research.html']
+    tabs=research.matching('data-rq-tab','button')
+    require([b.get('id') for b in tabs]==list(QUESTION_IDS),'Expected RQ1, RQ2 and RQ3 tabs in order.')
+    require(all(PREFIX+'research.html#'+sid in home.links for sid in QUESTION_IDS),'Home must link to each research question.')
+    targets=[b.get('aria-controls') for b in tabs+research.matching('data-rq-choice','button')]
+    panels=[a.get('id') for a in research.matching('data-rq-panel')+research.matching('data-rq-trace')]
+    expected_panels=[sid+'-panel' for sid in QUESTION_IDS]
+    for question in questions:
+        sid=question['id']
+        if sid not in QUESTION_IDS:continue
+        require(question.get('case') in research.figures,f'{sid}: missing reference recording')
+        actions=question.get('actions',[])
+        require(len(actions)>=2 and {a.get('passed') for a in actions}=={True,False},f'{sid}: expected passing and failing choices')
+        expected_panels.extend(f'{sid}-trace-{i}' for i in range(len(actions)))
+    require(Counter(targets)==Counter(panels)==Counter(expected_panels),'Each research tab and action needs its own matching panel.')
+    require(len(research.matching('data-rq-invalid','input'))==3,'Each research question needs an integrity toggle.')
+
+    results=docs['results.html']
+    for anchor in RESULT_SECTIONS:require('#'+anchor in results.links,f'Results navigation is missing #{anchor}.')
+    require(all(figure in ' '.join(results.text) for figure in ('A.1','A.2','A.3')),'Results must label all three appendix figures.')
+    require(Counter(a['data-switch'] for a in results.matching('data-switch'))==Counter(['scope','metric','measure']),
+            'Results must offer task scope, table metric and grouped metric controls.')
+    options=results.matching('data-value','button')
+    require(Counter(b['data-value'] for b in options)==Counter(['all','goals','exits','score','rate','rate','score'])
+            and sum(b.get('aria-pressed')=='true' for b in options)==3,'Missing results options or default selections.')
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--root',type=Path,default=REPO/'dist');args=ap.parse_args()
@@ -183,6 +272,9 @@ def main():
         require(bool(doc.meta.get('description')),f'{rel}: no description')
         require(bool(doc.meta.get('keywords')),f'{rel}: no keywords')
         require(bool(doc.meta.get('og:image')),f'{rel}: no sharing poster')
+        require(doc.meta.get('og:site_name')=='RoboScopeBench',f'{rel}: incorrect site name')
+        require({'main-nav','language-toggle','main'}<=set(doc.ids),f'{rel}: missing navigation or language controls')
+        require(any(urlsplit(href).path==PREFIX+'assets/site.js' for href in doc.links),f'{rel}: missing navigation script')
         text=' '.join(doc.text)
         require(not any(x in text for x in ['最终交付 Nyx','研究提案 · v6','相对 v5 的变化','任务说明正在整理','任务条件与原始记录','任务标识与原始记录','任务链接']),f'{rel}: legacy version clutter or record-link label remains')
         require(not any('task-details' in d.get('class','').split() for d in doc.details),f'{rel}: task details still hide the former record-link panel')
@@ -209,6 +301,7 @@ def main():
             path=unquote(url.path[len(PREFIX):])
             if not path or path.endswith('/'):path+='index.html'
             require(not path.startswith('archive/') and path!='archive.html',f'{rel}: current page still links to an archive')
+            require(path!='leaderboard.html' and not path.lower().endswith('.pdf'),f'{rel}: removed link has returned: {path}')
             target=root/path
             references+=1
             require(target.is_file(),f'{rel}: missing local target {path}')
@@ -286,6 +379,7 @@ def main():
                     require(facets['dimensions'][dimension]['values'][value]['label_zh'] in displayed,f'{card["id"]}: {dimension} tag not visible')
     require(set(seen)==set(records) and all(n==1 for n in seen.values()),'Family galleries must include every recording exactly once.')
     page_sources=json.loads((REPO/'site/content/pages.json').read_text(encoding='utf-8'))
+    check_interactive_pages(docs,records,family_categories,facets,page_sources['research']['sections'],require)
     require('archive.html' not in build['active_pages'],'The archive must not remain a current content page.')
     for name in ('research','guide'):
         source=page_sources[name];generated=(root/(name+'.html')).read_text(encoding='utf-8')
@@ -348,7 +442,7 @@ def main():
         for old_id,new_id in route.get('aliases',{}).items():
             require(isinstance(old_id,str) and bool(old_id),f'{path}: invalid fragment alias')
             if target_path == 'results.html':
-                require(new_id in {'scores','overview','explore'},f'{path}: unknown results section {new_id}')
+                require(new_id in RESULT_SECTIONS,f'{path}: unknown results section {new_id}')
             else:
                 require(new_id in records,f'{path}: alias points to unknown recording {new_id}')
             require(target_path in docs and new_id in docs[target_path].ids,f'{path}: alias target is absent from its current page')

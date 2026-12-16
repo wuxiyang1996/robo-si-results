@@ -17,6 +17,8 @@ import sys
 from workspace_leaderboard_page import export_astra_results
 from four_model_results_page import export_model_totals, export_four_model_rewards
 from benchmark_page import render_benchmark
+from benchmark import render_design
+from overview import overview
 from research_page import render_research
 from playback_media import materialize_media
 
@@ -58,20 +60,27 @@ def write(path, content):
     target.write_text(content, encoding='utf-8')
 
 def header(active):
-    nav = [('research.html','研究问题','Research','research'),('tasks/','任务图集','Tasks','tasks'),('results.html','实验结果','Results','results'),('guide.html','使用与下载','Get started','guide')]
+    nav = [('research.html','研究问题','Research','research'),('benchmark.html','基准设计','Benchmark','benchmark'),('tasks/','任务图集','Tasks','tasks'),('results.html','实验结果','Results','results'),('guide.html','使用与下载','Get started','guide')]
     items = ''.join(f'<a data-local href="{local(path)}"'+(' aria-current="page"' if key==active else '')+'>'+tr(zh,en)+'</a>' for path,zh,en,key in nav)
     return f'''<a class="skip-link" href="#main">{tr('跳到正文','Skip to content')}</a>
-    <header class="site-nav"><div class="wrap nav-inner"><a class="brand" data-local href="{PREFIX}">Embodied Terminal-Bench<small>ROBO-SI</small></a>
-    <nav class="main-nav" aria-label="主导航 / Main navigation">{items}<a href="https://github.com/wuxiyang1996/robo-si-results">GitHub ↗</a></nav>
-    <button class="language-toggle" id="language-toggle" type="button" lang="en" aria-label="Switch to English">English</button></div></header>'''
+    <header class="site-nav"><div class="wrap nav-inner"><a class="brand" data-local href="{PREFIX}"><img alt="" width="35" height="35" src="{asset('assets/scope.svg')}">RoboScopeBench</a>
+    <nav id="main-nav" class="main-nav" aria-label="主导航 / Main navigation">{items}<a href="https://github.com/wuxiyang1996/robo-si-results">GitHub ↗</a></nav>
+    <button class="language-toggle" id="language-toggle" type="button" lang="en" aria-label="Switch to English">English</button>
+    <button class="nav-menu" type="button" aria-label="菜单" data-label-zh="菜单" data-label-en="Menu" aria-controls="main-nav" aria-expanded="false" hidden><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div></header>'''
 
 def footer():
-    return f'''<footer class="footer"><div class="wrap footer-inner"><div><p class="footer-brand">Embodied Terminal-Bench</p><p>{tr('物理工具使用、能力判断与机器人编程','Physical tool use, capability awareness and robot programming')}</p></div>
-    <div class="footer-links">{link('research.html','研究问题','Research','')}{link('tasks/','任务图集','Task gallery','')}{link('guide.html','使用与下载','Get started','')}<a href="https://github.com/wuxiyang1996/robo-si-results">GitHub</a></div></div></footer>'''
+    return f'''<footer class="footer"><div class="wrap footer-inner"><div><p class="footer-brand">RoboScopeBench</p><p>{tr('物理工具使用、能力判断与机器人编程','Physical tool use, capability awareness and robot programming')}</p></div>
+    <div class="footer-links">{link('research.html','研究问题','Research','')}{link('benchmark.html','基准设计','Benchmark','')}{link('results.html','实验结果','Results','')}{link('tasks/','任务图集','Task gallery','')}{link('guide.html','使用与下载','Get started','')}<a href="https://github.com/wuxiyang1996/robo-si-results">GitHub</a></div></div></footer>'''
 
 def page(path, title_zh, title_en, description, body, active='tasks', image=None, keywords=None):
-    title_zh += ' · Embodied Terminal-Bench'
-    title_en += ' · Embodied Terminal-Bench'
+    if 'RoboScopeBench' not in title_zh:
+        title_zh += ' · RoboScopeBench'
+    if 'RoboScopeBench' not in title_en:
+        title_en += ' · RoboScopeBench'
+    modules = {'index.html': ['overview'], 'benchmark.html': ['benchmark', 'variations'],
+               'research.html': ['questions']}.get(path, [])
+    styles = ''.join(f'<link rel="stylesheet" href="{asset("assets/" + name + ".css")}">' for name in ['design', *modules])
+    scripts = ''.join(f'<script defer src="{asset("assets/" + name + ".js")}"></script>' for name in ['site', *modules])
     canonical = BASE + ('' if path == 'index.html' else path.replace('/index.html','/'))
     poster = image or RECORDS[CONFIG['categories'][0]['demo']]['poster_url']
     for rid,record in RECORDS.items():
@@ -82,8 +91,8 @@ def page(path, title_zh, title_en, description, body, active='tasks', image=None
     indexing='<meta name="robots" content="noindex,follow">' if path in ('404.html','tasks/search.html') else ''
     text = f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title data-zh="{e(title_zh)}" data-en="{e(title_en)}">{escape(title_zh)}</title><meta name="description" content="{e(description)}"><meta name="keywords" content="{e(', '.join(dict.fromkeys(words)))}">
-    <meta name="theme-color" content="#faf7f3"><link rel="canonical" href="{canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="Embodied Terminal-Bench"><meta property="og:title" content="{e(title_zh)}"><meta property="og:description" content="{e(description)}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{e(poster)}"><meta name="twitter:card" content="summary_large_image">
-    {indexing}<link rel="stylesheet" href="{asset('assets/site.css')}"><script defer src="{asset('assets/site.js')}"></script></head><body>
+    <meta name="theme-color" content="#fafaf8"><link rel="canonical" href="{canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="RoboScopeBench"><meta property="og:title" content="{e(title_zh)}"><meta property="og:description" content="{e(description)}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{e(poster)}"><meta name="twitter:card" content="summary_large_image">
+    {indexing}<link rel="stylesheet" href="{asset('assets/site.css')}"><link rel="icon" href="{asset('assets/scope.svg')}">{styles}{scripts}</head><body data-page="{active}">
     {header(active)}<main id="main">{body}</main>{footer()}</body></html>'''
     write(path, text)
     ACTIVE.append(path)
@@ -183,10 +192,7 @@ def cta():
     return f'''<section class="bottom-cta"><div class="wrap cta-inner"><div>{tr('从一个任务开始','Start with one task','h2')}{tr('下载环境，接入 agent，再看执行记录和评分。','Download the environment, connect an agent, and inspect execution and scores.','p')}</div><div class="hero-actions">{link('guide.html','使用与下载','Get started','button')}{link('research.html','阅读研究问题','Read the research')}</div></div></section>'''
 
 def home():
-    contributions=''.join(f'<article class="contribution"><span class="number">0{i}</span><div>{tr(x["title_zh"],x["title_en"],"h2")}{tr(x["body_zh"],x["body_en"],"p")}</div></article>' for i,x in enumerate(CONFIG['contributions'],1))
-    body=f'''<section class="hero"><div class="wrap"><p class="eyebrow">CODE · EXPERIMENT · PHYSICAL ACTION</p>{tr(CONFIG['research_question_zh'],CONFIG['research_question_en'],'h1')}{tr(CONFIG['intro_zh'],CONFIG['intro_en'],'p','class="lead"')}<div class="hero-actions">{link('#categories','观看任务演示','Explore the tasks','button')}{link('results.html','查看交互式实验结果','Explore interactive results','button secondary')}{link('research.html','阅读研究问题','Read the research')}</div></div></section>
-    <div class="wrap"><div class="contributions">{contributions}</div></div><section class="section" id="categories"><div class="wrap"><div class="section-head"><div><p class="eyebrow">THE TASK GALLERY</p>{tr('任务图集','Task gallery','h2')}{tr('播放代表演示，或打开任务查看它符合哪些难度等级。同一任务可以同时标为 L1 和 L2。','Play a reference demonstration or open a task to see its difficulty tags. A task can qualify for both L1 and L2.','p')}</div>{link('tasks/search.html','查找具体任务','Find a specific task')}</div>{family_gallery()}{gallery_note()}</div></section>{cta()}'''
-    page('index.html',CONFIG['research_question_zh'],CONFIG['research_question_en'],CONFIG['intro_zh'],body,active='home')
+    overview(sys.modules[__name__])
 
 def family_card(fid):
     f=FAMILIES[fid]
@@ -194,7 +200,7 @@ def family_card(fid):
     if not rid or rid not in RECORDS: return ''
     r=RECORDS[rid];c=BY_CATEGORY[fid]
     tags=facet_summary([record for record in RECORDS.values() if record['family']==fid])
-    return f'''<article class="family-tile" data-family-card="{fid}" data-family-category="{c['id']}" data-preview-record="{e(rid)}">{player(rid)}<div class="family-tile-body"><div class="family-tile-meta"><span class="family-code">{fid}</span>{tr(f'{COUNTS[fid]} 段视频',f'{COUNTS[fid]} videos')}</div><h3><a data-family-link data-local href="{local(family_url(fid))}">{tr(f['title_zh'],f['title_en'])}</a></h3><p class="family-preview-label">{tr('演示','Example')} · {e(rid)}</p>{tags}<div class="family-tile-bottom"><a data-family-link data-local class="text-link" href="{local(family_url(fid))}">{tr(f'查看 {COUNTS[fid]} 个任务',f'Explore {COUNTS[fid]} tasks')}</a></div></div></article>'''
+    return f'''<article class="family-tile" data-family-card="{fid}" data-family-category="{c['id']}" data-preview-record="{e(rid)}">{player(rid)}<div class="family-tile-body"><div class="family-tile-meta"><span class="family-code">{fid}</span>{tr(f'{COUNTS[fid]} 段视频',f'{COUNTS[fid]} videos')}</div><h3><a data-family-link data-local href="{local(family_url(fid))}">{tr(f['title_zh'],f['title_en'])}</a></h3><details class="family-tags"><summary>{tr('机器人、工具与难度','Robots, tools & difficulty')}</summary>{tags}</details><div class="family-tile-bottom"><span class="family-preview-label">{e(rid)}</span><a data-family-link data-local class="text-link" href="{local(family_url(fid))}">{tr(f'查看 {COUNTS[fid]} 个任务',f'Explore {COUNTS[fid]} tasks')}</a></div></div></article>'''
 
 def family_gallery():
     buttons=[];captions=[];paused=[]
@@ -257,7 +263,7 @@ def families():
 
 def directory():
     form=f'<form class="toolbar" action="{local("tasks/search.html")}" method="get"><div class="search-field"><label for="global-search">{tr("查找任务","Search")}</label><input id="global-search" type="search" name="q" placeholder="任务、机器人或关键词" data-placeholder-zh="任务、机器人或关键词" data-placeholder-en="Task, robot or keyword"></div><input type="hidden" name="lang" value="zh"><button class="button" type="submit">{tr("搜索全部任务","Search all tasks")}</button></form>'
-    body=breadcrumbs([('','任务图集','Tasks')])+'<section class="page-hero"><div class="wrap"><p class="eyebrow">TASK GALLERY</p>'+tr('从你关心的问题开始','Find the problem you care about','h1')+tr('点击播放，在当前页面观看代表演示。选择“查看任务”，继续浏览同一任务族的不同场景。','Play a representative demonstration on this page. Choose “Explore tasks” to see the family’s other scenarios.','p','class="lead"')+'</div></section><section class="section" style="padding-top:0"><div class="wrap">'+family_gallery()+form+gallery_note()+'</div></section>'
+    body=breadcrumbs([('','任务图集','Tasks')])+'<section class="page-hero"><div class="wrap"><p class="eyebrow">29 FAMILIES　/　246 CONFIGURATIONS</p>'+tr('任务图集','Task gallery','h1')+tr('点击播放，在当前页面观看代表演示。选择“查看任务”，继续浏览同一任务族的不同场景。','Play a representative demonstration on this page. Choose “Explore tasks” to see the family’s other scenarios.','p','class="lead"')+'</div></section><section class="section" style="padding-top:0"><div class="wrap">'+form+family_gallery()+gallery_note()+'</div></section>'
     page('tasks/index.html','任务图集','Task gallery','按物理难点、机器人和工具浏览任务设计与参考录像。',body)
     body=breadcrumbs([('tasks/','任务图集','Tasks'),('','查找任务','Search')])+'<section class="page-hero"><div class="wrap">'+tr('查找任务','Find a task','h1')+tr('输入任务名称、机器人或关键词，进一步按任务特点筛选。','Search by task, robot or keyword, then narrow by task features.','p','class="lead"')+'</div></section><section class="section search-page" style="padding-top:0"><div class="wrap">'+tasks_grid(list(RECORDS.values()))+gallery_note()+'</div></section>'
     page('tasks/search.html','查找任务','Find a task','搜索所有任务的目标、机器人、工具与任务特点。',body)
@@ -283,7 +289,7 @@ def documents():
         if name not in ('research','guide'):continue
         if name=='research':
             interactive=json.loads((SOURCE/'content/research_interactive.json').read_text(encoding='utf-8'))
-            body=breadcrumbs([('',p['title_zh'],p['title_en'])])+render_research(p,interactive,tr,link,external,CONFIG['categories'])
+            body=breadcrumbs([('',p['title_zh'],p['title_en'])])+render_research(p,interactive,tr,link,external,CONFIG['categories'],player)
             page(name+'.html',p['title_zh'],p['title_en'],p['lead_zh'],body,active=name)
             continue
         body=breadcrumbs([('',p['title_zh'],p['title_en'])])+'<section class="page-hero"><div class="wrap"><p class="eyebrow">'+{'research':'RESEARCH','guide':'GET STARTED'}[name]+'</p>'+tr(p['title_zh'],p['title_en'],'h1')+tr(p['lead_zh'],p['lead_en'],'p','class="lead"')+'</div></section>'
@@ -301,7 +307,7 @@ def redirect(path, target, aliases=None):
     aliases=aliases or {}
     lang='en' if '-en.' in path else 'zh'
     script='const target=new URL('+json.dumps(local(target))+',location.origin),aliases='+json.dumps(aliases)+';const q=new URLSearchParams(location.search);if('+json.dumps(lang)+"==='en'&&!q.has('lang'))q.set('lang','en');target.search=q;let hash=location.hash.slice(1);try{hash=decodeURIComponent(hash)}catch{}if(hash)target.hash=aliases[hash]||hash;location.replace(target.pathname+target.search+target.hash);"
-    write(path,f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><link rel="canonical" href="{BASE+target}"><title>Embodied Terminal-Bench</title></head><body><p><a href="{local(target)}">打开当前页面 / Open page</a></p><script>{script}</script></body></html>')
+    write(path,f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><link rel="canonical" href="{BASE+target}"><title>RoboScopeBench</title></head><body><p><a href="{local(target)}">打开当前页面 / Open page</a></p><script>{script}</script></body></html>')
 
 def legacy_redirects(paths):
     family_by_slug={f.lower():f for f in FAMILIES}
@@ -416,6 +422,7 @@ def main():
     export_model_totals(site)
     export_four_model_rewards(site)
     render_benchmark(site)
+    render_design(site)
     tracked=subprocess.check_output(['git','ls-tree','-r','-z','--name-only',CONFIG['archive_commit']],cwd=ROOT).decode('utf-8').rstrip('\0').split('\0')
     routes=legacy_redirects([p for p in tracked if p.endswith('.html')])
     public={'categories':CONFIG['categories'],'families':FAMILIES,'tasks':TASKS,'facets':FACETS,'unique_recordings':len(RECORDS),'public_configurations':CATALOG['public_configurations']}
